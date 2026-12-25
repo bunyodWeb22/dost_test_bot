@@ -24,10 +24,20 @@ CREATE TABLE IF NOT EXISTS result(quiz TEXT, user INTEGER, name TEXT, percent IN
 async def start(message: Message, command: CommandObject):
     quiz_id = command.args or ""
     url = f"{URL}/?quiz={quiz_id}" if quiz_id.isalnum() else URL
-    text = "Testni yechish" if quiz_id else "Test tuzish"
+    button = "🎯 Testni yechish 🚀" if quiz_id else "📝 Test tuzish ✨"
     kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=text, web_app=WebAppInfo(url=url))]])
-    await message.answer("Do‘stingiz sizni qanchalik biladi?", reply_markup=kb)
+        InlineKeyboardButton(text=button, style="success",
+                             web_app=WebAppInfo(url=url))]])
+    text = (
+        f"👋 <b>Salom!</b>\n\n"
+        "🤝 <b>Do‘stingiz sizni qanchalik biladi?</b>\n\n"
+        "📝 Savollar tuzing\n"
+        "📤 Do‘stlaringizga ulashing\n"
+        "📊 Natijani foizda ko‘ring\n"
+        "🏆 Eng yaqin do‘stingizni aniqlang\n\n"
+        "👇 <b>Boshlash uchun tugmani bosing</b>"
+    )
+    await message.answer(text, parse_mode="HTML", reply_markup=kb)
 
 
 @asynccontextmanager
