@@ -50,6 +50,11 @@ async def lifespan(_):
 app = FastAPI(lifespan=lifespan)
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 def current_user(x_init_data: str = Header("")):
     """Telegram initData imzosini tekshiradi."""
     data = dict(parse_qsl(x_init_data))
