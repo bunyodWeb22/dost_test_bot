@@ -10,6 +10,8 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from notify import send_result
+
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
 URL = os.environ["WEBAPP_URL"].rstrip("/")  # https manzil
@@ -148,9 +150,11 @@ async def answer(quiz_id: str, body: Answers, user=Depends(current_user)):
     except sqlite3.IntegrityError:
         raise HTTPException(400, "Siz bu testni yechgansiz")
     try:
-        await bot.send_message(owner, f"{user['first_name']} sizni {percent}% biladi")
+        total, better = db.execute("SELECT COUNT(*), SUM(percent > ?) FROM result WHERE quiz=?",
+                                   (percent, quiz_id)).fetchone()
+        await send_result(bot, owner, user["first_name"], percent, quiz_id, total, better + 1, URL)
     except Exception:
-        pass
+        logging.exception("Bildirishnoma yuborilmadi")
     return {"percent": percent, "review": review(questions, body.answers, False)}
 
 

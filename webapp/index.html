@@ -649,7 +649,9 @@ async function results() {
 }
 
 const id = new URLSearchParams(location.search).get("quiz");
-if (id) { active(0); solve(id); } else home();
+if (id) { active(0); solve(id); }
+else if (new URLSearchParams(location.search).get("tab") === "results") results();
+else home();
 </script>
 <script>
 /* ===== QOR: yog‘adi, pastki menyu ustida yig‘iladi, ushlab o‘ynasa bo‘ladi ===== */
