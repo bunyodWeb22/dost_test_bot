@@ -9,7 +9,7 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--ink:#14213d;--coral:#ff5a5f;--sun:#ffc43d;--teal:#06b6a4;--sky:#38bdf8;--card:#ffffffd9}
 html,body{height:100%;overflow:hidden}
-body{color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;background:#ffe9a8}
+body{color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;background:#cfe4ff}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 header{position:fixed;left:0;right:0;top:0;z-index:3;text-align:center;padding:calc(10px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px 8px}
@@ -82,7 +82,7 @@ input:focus{border-color:var(--sky)}
 .shade img{max-width:100%;max-height:70%;border-radius:16px}
 .shade .btn{max-width:320px}
 .dark{--ink:#eef1fb;--card:#232b45e6;color-scheme:dark}
-.dark body{background:#121728}
+.dark body{background:#0f1a33}
 .dark .sub{color:#aab4d4}
 .dark .alt,.dark .item button,.dark .ring .big{background:#2b3454;box-shadow:0 5px 0 #0b0f1c}
 .dark .ring .big{box-shadow:none}
@@ -95,11 +95,21 @@ input:focus{border-color:var(--sky)}
 .dark .ring,.dark .bar i,.dark .line{background-color:#ffffff1f}
 .dark .bar i.done,.dark .line i{background:var(--teal)}.dark .bar i.now{background:var(--coral)}
 .dark .ring{background:conic-gradient(var(--coral) calc(var(--p)*1%),#ffffff1f 0)}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+body.grab,body.grab *{cursor:pointer!important}
+.ny{position:relative;width:100%;flex:none;border-radius:26px;padding:26px 12px 14px;background:linear-gradient(135deg,#c81e4a,#7b1fa2);color:#fff;text-align:center;box-shadow:0 10px 26px #7b1fa255}
+.ny b{display:block;font-size:30px;font-weight:900;text-shadow:0 0 14px #ffd451}
+.ny span{font-weight:700}
+.lights{position:absolute;left:12px;right:12px;top:0;display:flex;justify-content:space-between;border-top:2px solid #14532d}
+.lights i{width:10px;height:15px;border-radius:50% 50% 60% 60%;background:var(--c);color:var(--c);animation:blink 1.2s ease-in-out infinite alternate}
+.lights i:nth-child(4n+1){--c:#ffd451}.lights i:nth-child(4n+2){--c:#4ade80;animation-delay:.3s}.lights i:nth-child(4n+3){--c:#38bdf8;animation-delay:.6s}.lights i:nth-child(4n){--c:#ff6b81;animation-delay:.9s}
+@keyframes blink{from{opacity:.3;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
 #scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="snow" aria-hidden="true"></canvas>
 <button id="snd" aria-label="Ovozni yoqish yoki o‘chirish"></button>
 <header><span>🤝 Bilasanmi?</span></header>
 <main><div id="app"></div></main>
@@ -108,7 +118,7 @@ input:focus{border-color:var(--sky)}
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 if (["android", "ios"].includes(tg.platform) && tg.isVersionAtLeast("8.0")) tg.requestFullscreen();
 function theme() {
-  const dark = tg.colorScheme === "dark", bg = dark ? "#121728" : "#ffe9a8";
+  const dark = tg.colorScheme === "dark", bg = dark ? "#0f1a33" : "#cfe4ff";
   document.documentElement.classList.toggle("dark", dark);
   tg.setHeaderColor?.(bg); tg.setBackgroundColor?.(bg);
 }
@@ -349,9 +359,14 @@ const nav = document.querySelector("nav");
 tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { buzz(); fn(); } }, el("b", { textContent: icon }), name)));
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));
 
+const newYear = () => el("div", { className: "ny" },
+  el("div", { className: "lights" }, ...Array.from({ length: 13 }, () => el("i"))),
+  el("b", { textContent: "🎄 Happy New Year 🎅" }),
+  el("span", { textContent: "Yangi yil muborak! 2027" }));
+
 function home() {
   active(0);
-  show(el("div", { className: "grow" }, hero("🥳"), title("Do‘stingiz sizni qanchalik biladi?"),
+  show(el("div", { className: "grow" }, newYear(), title("Do‘stingiz sizni qanchalik biladi?"),
       sub("Savollarni tanlang, javobingizni belgilang va do‘stlarga yuboring")),
     btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
     btn("📊 Do‘stlar natijalari", results, "alt"),
@@ -478,13 +493,13 @@ async function publish() {
 /* story rasmi oldindan yuklanadi, tugma bosilganda kutilmaydi */
 let storyFile;
 function loadStory() {
-  if (!storyFile) fetch("/story.png").then(r => r.blob())
+  if (!storyFile) fetch("/story.png?v=2").then(r => r.blob())
     .then(b => storyFile = new File([b], "story.png", { type: "image/png" })).catch(() => {});
 }
 
 function instagramStory(link) {
   navigator.clipboard?.writeText(link).catch(() => {});
-  const image = location.origin + "/story.png";
+  const image = location.origin + "/story.png?v=2";
   const manual = () => tg.showAlert("Havola nusxalandi. Rasmni saqlang, Instagram’da story’ga qo‘ying va “Havola” stikeriga joylang.", () => {
     if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: image, file_name: "story.png" }, ok => { if (ok) tg.openLink("https://www.instagram.com/"); });
     else tg.openLink(image);
@@ -496,7 +511,7 @@ function instagramStory(link) {
 
 function shareButtons(link) {
   loadStory();
-  const image = location.origin + "/story.png";
+  const image = location.origin + "/story.png?v=2";
   const text = "Meni qanchalik yaxshi bilasan? 🤔";
   return [
     btn("📤 Do‘stlarga ulashish", () => tg.openTelegramLink(
@@ -621,6 +636,89 @@ async function results() {
 
 const id = new URLSearchParams(location.search).get("quiz");
 if (id) { active(0); solve(id); } else home();
+</script>
+<script>
+/* ===== QOR: yog‘adi, pastki menyu ustida yig‘iladi, ushlab o‘ynasa bo‘ladi ===== */
+(() => {
+  const cv = document.getElementById("snow"), g = cv.getContext("2d"), menu = document.querySelector("nav");
+  const N = 48, MAX = 34, heap = new Array(N).fill(14);
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let W, H, box, ball = null, held = false, px = 0, py = 0, vx = 0, vy = 0;
+  function resize() {
+    const d = Math.min(devicePixelRatio, 2);
+    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    box = menu.getBoundingClientRect();
+  }
+  addEventListener("resize", resize);
+  const flakes = Array.from({ length: still ? 0 : 70 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
+  const column = x => Math.floor((x - box.left - 16) / (box.width - 32) * N);
+  const base = () => box.top + 5;
+  function add(x, amount, spread) {
+    const c = column(x);
+    for (let i = -spread; i <= spread; i++) {
+      const k = c + i;
+      if (k >= 0 && k < N) heap[k] = Math.max(0, Math.min(MAX, heap[k] + amount * (1 - Math.abs(i) / (spread + 1))));
+    }
+  }
+  const onSnow = (x, y) => { const c = column(x); return c >= 0 && c < N && heap[c] > 3 && y <= base() + 4 && y >= base() - heap[c] - 8; };
+  function scoop() { const c = column(px); if (c >= 0 && c < N && heap[c] > 1 && ball.r < 26) { add(px, -3, 2); ball.r += .8; } }
+
+  addEventListener("pointerdown", e => {
+    if (!onSnow(e.clientX, e.clientY)) return;
+    e.preventDefault(); e.stopPropagation();
+    held = true; px = e.clientX; py = e.clientY; vx = 0; vy = -6;
+    ball = { x: px, y: py, r: 11 }; add(px, -6, 3); buzz();
+  }, true);
+  addEventListener("pointermove", e => {
+    document.body.classList.toggle("grab", held || onSnow(e.clientX, e.clientY));
+    if (!held) return;
+    vx = e.clientX - px; vy = e.clientY - py; px = e.clientX; py = e.clientY;
+    if (onSnow(px, py)) scoop();
+  });
+  const drop = () => held = false;
+  addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+  addEventListener("touchmove", e => { if (held) e.preventDefault(); }, { passive: false });
+  addEventListener("touchstart", e => { if (onSnow(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
+
+  function frame() {
+    requestAnimationFrame(frame);
+    box = menu.getBoundingClientRect();
+    g.clearRect(0, 0, W, H);
+    const dark = document.documentElement.classList.contains("dark");
+    g.fillStyle = dark ? "#fff" : "#f8fbff"; g.shadowColor = "#3b6fc4"; g.shadowBlur = 4;
+    for (const f of flakes) {
+      f.y += f.v; f.x += Math.sin(f.y / 30 + f.r) * .4;
+      const c = column(f.x);
+      if (c >= 0 && c < N && f.y >= base() - heap[c]) { add(f.x, f.r * .35, 2); f.y = -5; }
+      if (f.y > H) f.y = -5;
+      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
+    }
+    // qor uyumi
+    const step = (box.width - 32) / N, left = box.left + 16;
+    g.beginPath(); g.moveTo(left - 6, base());
+    for (let i = 0; i < N; i++) {
+      const soft = ((heap[i - 1] ?? 0) + heap[i] * 2 + (heap[i + 1] ?? 0)) / 4;
+      g.lineTo(left + (i + .5) * step, base() - soft);
+    }
+    g.lineTo(left + N * step + 6, base()); g.quadraticCurveTo(box.left + box.width / 2, base() + 7, left - 6, base()); g.fill();
+    // qor to‘pi
+    if (ball) {
+      if (held) { ball.x = px; ball.y = py - ball.r; }
+      else {
+        vy += .6; ball.x += vx; ball.y += vy;
+        if (ball.x < ball.r || ball.x > W - ball.r) { vx *= -.7; ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x)); }
+        const c = column(ball.x), floor = c >= 0 && c < N ? base() - heap[c] : H + 50;
+        if (vy > 0 && ball.y + ball.r >= floor) { add(ball.x, ball.r * .7, 4); ball = null; }
+      }
+    }
+    if (ball) {
+      const shade = g.createRadialGradient(ball.x - ball.r / 3, ball.y - ball.r / 3, 2, ball.x, ball.y, ball.r);
+      shade.addColorStop(0, "#fff"); shade.addColorStop(1, "#cfe0f7");
+      g.fillStyle = shade; g.beginPath(); g.arc(ball.x, ball.y, ball.r, 0, 7); g.fill();
+    }
+  }
+  resize(); frame();
+})();
 </script>
 <script>
 /* pastki qismdagi suzuvchi 3D shakllar (Three.js yuklanmasa ham ilova ishlayveradi) */
