@@ -72,18 +72,76 @@ input:focus{border-color:var(--sky)}
 .confetti{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;z-index:9;pointer-events:none;animation:fall 2.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#snd{position:fixed;right:12px;z-index:4;top:calc(12px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));width:36px;height:36px;border:0;border-radius:50%;background:var(--card)}
+.ring{--p:0;width:190px;height:190px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--coral) calc(var(--p)*1%),#14213d1f 0)}
+.ring .big{width:158px;height:158px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:48px;text-shadow:none}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.topics .btn{font-size:14px;padding:12px 6px}
+.topics .btn:first-child{grid-column:1/-1}
+.shade{position:fixed;inset:0;z-index:10;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;color:#fff;text-align:center}
+.shade img{max-width:100%;max-height:70%;border-radius:16px}
+.shade .btn{max-width:320px}
+.dark{--ink:#eef1fb;--card:#232b45e6;color-scheme:dark}
+.dark body{background:#121728}
+.dark .sub{color:#aab4d4}
+.dark .alt,.dark .item button,.dark .ring .big{background:#2b3454;box-shadow:0 5px 0 #0b0f1c}
+.dark .ring .big{box-shadow:none}
+.dark nav{background:#232b45cc;border-color:#ffffff26}
+.dark input[type=text],.dark input[type=number]{background:#1b2238;border-color:#3a4568}
+.dark .tile:nth-child(1),.dark .no{background:#4a2233}.dark .tile:nth-child(2){background:#1d3557}.dark .tile:nth-child(3),.dark .ok{background:#123f3a}.dark .tile:nth-child(4){background:#4a3b14}
+.dark .tile:nth-child(1) em{color:#ff8fab}.dark .tile:nth-child(2) em{color:#7cc4ff}.dark .tile:nth-child(3) em{color:#5eead4}.dark .tile:nth-child(4) em{color:#ffd166}
+.dark .tile.sel::after{color:#121728}
+.dark .item small{color:#5eead4}
+.dark .ring,.dark .bar i,.dark .line{background-color:#ffffff1f}
+.dark .bar i.done,.dark .line i{background:var(--teal)}.dark .bar i.now{background:var(--coral)}
+.dark .ring{background:conic-gradient(var(--coral) calc(var(--p)*1%),#ffffff1f 0)}
 #scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
+<button id="snd" aria-label="Ovozni yoqish yoki o‘chirish"></button>
 <header><span>🤝 Bilasanmi?</span></header>
 <main><div id="app"></div></main>
 <nav></nav>
 <script>
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 if (["android", "ios"].includes(tg.platform) && tg.isVersionAtLeast("8.0")) tg.requestFullscreen();
-tg.setHeaderColor?.("#ffe9a8"); tg.setBackgroundColor?.("#ffe9a8");
+function theme() {
+  const dark = tg.colorScheme === "dark", bg = dark ? "#121728" : "#ffe9a8";
+  document.documentElement.classList.toggle("dark", dark);
+  tg.setHeaderColor?.(bg); tg.setBackgroundColor?.(bg);
+}
+theme(); tg.onEvent?.("themeChanged", theme);
+
+/* ===== OVOZ (fayl kerak emas, brauzerning o‘zi chaladi) ===== */
+let muted = false, audio;
+try { muted = localStorage.getItem("muted") === "1"; } catch {}
+const snd = document.getElementById("snd");
+const sndIcon = () => snd.textContent = muted ? "🔇" : "🔊";
+snd.onclick = () => { muted = !muted; try { localStorage.setItem("muted", muted ? "1" : "0"); } catch {} sndIcon(); chirp(); };
+sndIcon();
+function ctx() {
+  if (muted) return null;
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); return audio; } catch { return null; }
+}
+function chirp() {
+  const a = ctx(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.frequency.setValueAtTime(600, t); o.frequency.exponentialRampToValueAtTime(1300, t + .09);
+  g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + .13);
+}
+function applause() {
+  const a = ctx(); if (!a) return;
+  const buf = a.createBuffer(1, a.sampleRate * .05, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+  for (let i = 0; i < 70; i++) {
+    const src = a.createBufferSource(), g = a.createGain();
+    src.buffer = buf; g.gain.value = .08 + Math.random() * .14;
+    src.connect(g).connect(a.destination); src.start(a.currentTime + Math.random() * 1.8);
+  }
+}
 const app = document.getElementById("app");
 const me = tg.initDataUnsafe?.user?.first_name || "Men";
 
@@ -200,8 +258,18 @@ let draft = [];
 try { draft = JSON.parse(localStorage.getItem(DRAFT)) || []; } catch {}
 const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch {} };
 
+/* ===== MAVZULAR: savol matnidagi so‘zlarga qarab ajratiladi ===== */
+const RULES = {
+  "Ovqat": /taom|ichimlik|shirinlik|nonushta|ovqat|fast-fud|choy|mevasi|ochqasa|nima yeydi/,
+  "Maktab": /maktab|tilni|imtihon|soha|vazifa|kitob|ishda|orzusidagi ish|o‘rganadi/,
+  "Telefon": /telefon|tarmoq|xabar|o‘yin|internet|rasmga|texnika|tekshiradi/,
+};
+const topicOf = q => Object.keys(RULES).find(k => RULES[k].test(q)) || "Xarakter";
+let topic = "Aralash";
+try { topic = localStorage.getItem("topic") || topic; } catch {}
 const fromBank = ([q, ...o]) => ({ q: q.replace("{ism}", me), o, c: -1 });
-const unused = () => BANK.map(fromBank).filter(b => !draft.some(d => d.q === b.q));
+const pool0 = () => BANK.map(fromBank).filter(b => topic === "Aralash" || topicOf(b.q) === topic);
+const unused = () => pool0().filter(b => !draft.some(d => d.q === b.q));
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 const ready = x => x.q.trim() && x.o.filter(t => t.trim()).length >= 2 && x.o[x.c]?.trim();
 
@@ -251,7 +319,7 @@ function tiles(options, selected, pick) {
   return el("div", { className: "tiles" }, ...options.map((text, k) => {
     if (!text.trim()) return "";
     const [icon, word] = answer(text);
-    return el("button", { className: "tile" + (k === selected ? " sel" : ""), onclick: () => pick(k) },
+    return el("button", { className: "tile" + (k === selected ? " sel" : ""), onclick: () => { chirp(); pick(k); } },
       el("em", {}, icon), word);
   }));
 }
@@ -303,11 +371,19 @@ function chooseCount() {
   const start = n => {
     n = Math.round(n);
     if (!(n >= 1 && n <= 100)) return tg.showAlert("1 dan 100 gacha son kiriting");
-    buzz(); draft = shuffle(BANK.map(fromBank)).slice(0, n); keep(); step(0);
+    buzz(); draft = shuffle(pool0()).slice(0, n); keep();
+    if (draft.length < n) tg.showAlert(`Bu mavzuda ${draft.length} ta savol bor, hammasi qo‘shildi`);
+    step(0);
   };
   const own = el("input", { type: "number", min: 1, max: 100, inputMode: "numeric", placeholder: "Boshqa son (1–100)" });
-  show(el("div", { className: "grow" }, hero("🔢"), title("Nechta savol bo‘lsin?"),
-      sub("Savol va javob variantlarini o‘zimiz taklif qilamiz")),
+  const topics = el("div", { className: "topics" });
+  const drawTopics = () => topics.replaceChildren(...["Aralash", "Ovqat", "Maktab", "Telefon", "Xarakter"].map(t =>
+    btn((t === topic ? "✓ " : "") + t, () => {
+      topic = t; try { localStorage.setItem("topic", t); } catch {} chirp(); drawTopics();
+    }, t === topic ? "green" : "alt")));
+  drawTopics();
+  show(el("div", { className: "grow" }, title("Qaysi mavzuda?"), topics, title("Nechta savol bo‘lsin?"),
+      sub("Mavzudan keyin sonini bosing")),
     el("div", { className: "chips" }, ...[5, 10, 15, 20, 50, 100].map(n => btn(String(n), () => start(n), "yellow"))),
     own, btn("Boshlash ➡️", () => start(Number(own.value)), "green"));
 }
@@ -448,19 +524,67 @@ function reviewView(items) {
       btn(`❌ Xato (${count(false)})`, () => draw(false), "alt")), out);
 }
 
-function score(p, review) {
-  show(el("div", { className: "grow" }, hero(p >= 80 ? "🏆" : p >= 50 ? "😎" : "🙈"),
-      el("div", { className: "big", textContent: p + "%" }),
+function ring(p) {
+  const num = el("div", { className: "big", textContent: "0%" }), e = el("div", { className: "ring" }, num);
+  const set = v => { e.style.setProperty("--p", v); num.textContent = Math.round(v) + "%"; };
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) set(p);
+  else {
+    let start;
+    const frame = ms => {
+      start ??= ms; const k = Math.min((ms - start) / 1600, 1);
+      set(p * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  return e;
+}
+
+/* ===== NATIJA KARTOCHKASI (1080×1920, story o‘lchami) ===== */
+function card(text, p) {
+  const c = el("canvas", { width: 1080, height: 1920 }), g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 1080, 1920);
+  bg.addColorStop(0, "#ff7a59"); bg.addColorStop(.5, "#ff4d7e"); bg.addColorStop(1, "#a855f7");
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1920);
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(540, 800, 340, 0, 7); g.fill();
+  g.lineWidth = 46; g.lineCap = "round"; g.strokeStyle = "#ffc43d";
+  if (p) { g.beginPath(); g.arc(540, 800, 290, -Math.PI / 2, -Math.PI / 2 + p / 100 * 2 * Math.PI); g.stroke(); }
+  g.fillStyle = "#14213d"; g.font = "900 180px system-ui,sans-serif"; g.fillText(p + "%", 540, 805);
+  g.fillStyle = "#fff"; g.font = "900 90px system-ui,sans-serif"; g.fillText("🤝 Bilasanmi?", 540, 250);
+  g.font = "800 68px system-ui,sans-serif";
+  const lines = [""];
+  for (const w of text.split(" ")) {
+    const last = lines[lines.length - 1], next = last ? last + " " + w : w;
+    if (last && g.measureText(next).width > 920) lines.push(w); else lines[lines.length - 1] = next;
+  }
+  lines.forEach((l, i) => g.fillText(l, 540, 1320 + i * 92, 960));
+  return c;
+}
+function showCard(text, p) {
+  const c = card(text, p), url = c.toDataURL("image/png");
+  const shade = el("div", { className: "shade" }, el("img", { src: url, alt: text }));
+  c.toBlob(blob => {
+    const file = new File([blob], "natija.png", { type: "image/png" });
+    if (navigator.canShare?.({ files: [file] }))
+      shade.append(btn("📤 Ulashish yoki saqlash", () => navigator.share({ files: [file] }).catch(() => {}), "green"));
+    shade.append(el("p", { textContent: "Saqlash uchun rasmni bosib turing" }), btn("Yopish", () => shade.remove(), "alt"));
+  });
+  document.body.append(shade);
+}
+
+function score(p, review, name) {
+  show(el("div", { className: "grow" }, hero(p >= 80 ? "🏆" : p >= 50 ? "😎" : "🙈"), ring(p),
       title(p >= 80 ? "Zo‘r do‘stsiz!" : p >= 50 ? "Yomon emas" : "Ko‘proq gaplashish kerak")),
+    btn("🖼️ Natija kartochkasi", () => showCard(`Men do‘stim ${name}ni ${p}% bilaman`, p), "yellow"),
     ...(review ? [reviewView(review)] : []), btn("✨ O‘z testimni tuzish", create));
-  if (p >= 50) confetti();
+  if (p >= 50) { confetti(); applause(); }
 }
 
 async function solve(id) {
   try {
     const quiz = await api("/api/quiz/" + id);
     if (quiz.own) return home();
-    if (quiz.percent !== null) return score(quiz.percent);
+    if (quiz.percent !== null) return score(quiz.percent, null, quiz.name);
     const answers = [], total = quiz.questions.length;
     const next = () => {
       const i = answers.length, x = quiz.questions[i];
@@ -472,7 +596,7 @@ async function solve(id) {
           locked = true; buzz(); answers.push(k);
           if (answers.length < total) return next();
           show(title("⏳ Hisoblanmoqda..."));
-          try { const r = await api(`/api/quiz/${id}/answer`, { answers }); score(r.percent, r.review); }
+          try { const r = await api(`/api/quiz/${id}/answer`, { answers }); score(r.percent, r.review, quiz.name); }
           catch (e) { fail(e); home(); }
         }));
     };
@@ -481,7 +605,7 @@ async function solve(id) {
 }
 
 function detail(f) {
-  show(title(`${f.name}: ${f.percent}%`), reviewView(f.review), btn("⬅️ Orqaga", results, "alt"));
+  show(title(`${f.name}: ${f.percent}%`), reviewView(f.review), btn("🖼️ Natija kartochkasi", () => showCard(`${f.name} meni ${f.percent}% biladi`, f.percent), "yellow"), btn("⬅️ Orqaga", results, "alt"));
 }
 
 async function results() {
