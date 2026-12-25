@@ -6,6 +6,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message, WebAppInfo
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -48,6 +49,7 @@ async def lifespan(_):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # sahifa tezroq yuklanadi
 
 
 @app.get("/health")
@@ -76,7 +78,7 @@ class Question(BaseModel):
 
 
 class Quiz(BaseModel):
-    questions: list[Question] = Field(min_length=1, max_length=20)
+    questions: list[Question] = Field(min_length=1, max_length=100)
 
 
 class Answers(BaseModel):

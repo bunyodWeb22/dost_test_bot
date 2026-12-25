@@ -6,59 +6,239 @@
 <title>Bilasanmi?</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--ink:#14213d;--coral:#ff5a5f;--sun:#ffc43d;--teal:#06b6a4;--sky:#38bdf8;--card:#ffffffd9}
 html,body{height:100%;overflow:hidden}
-body{background:linear-gradient(160deg,#0f1029,#2e1065 55%,#0f1029);color:#fff;font-family:system-ui,sans-serif}
-#bg span{position:fixed;font-size:44px;opacity:.55;filter:drop-shadow(0 12px 8px #0008);animation:fly 9s ease-in-out infinite alternate}
-@keyframes fly{to{transform:translateY(-60px) rotate(25deg) scale(1.2)}}
-header,nav{position:fixed;left:0;right:0;z-index:2;background:#1e1b4b66;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-header{top:0;padding:calc(12px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px 12px;font-weight:800;font-size:20px;text-align:center}
-nav{bottom:0;display:flex;padding:8px 8px calc(8px + var(--tg-safe-area-inset-bottom,0px))}
-nav button{flex:1;background:none;border:0;color:#c4b5fd;font-size:12px;padding:6px;border-radius:14px}
+body{color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;background:#ffe9a8}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:fixed;left:0;right:0;top:0;z-index:3;text-align:center;padding:calc(10px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px 8px}
+header span{display:inline-block;background:var(--card);padding:8px 20px;border-radius:99px;font-weight:900;font-size:17px;box-shadow:0 8px 20px #14213d1f}
+main{position:relative;z-index:1;height:100%;overflow-y:auto;padding:calc(68px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px calc(120px + var(--tg-safe-area-inset-bottom,0px))}
+#app{min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+/* suzib turuvchi shaffof blur footer */
+nav{position:fixed;z-index:3;left:14px;right:14px;max-width:460px;margin:0 auto;bottom:calc(14px + var(--tg-safe-area-inset-bottom,0px));display:flex;gap:4px;padding:8px;border-radius:99px;background:#ffffff94;border:1.5px solid #ffffffb3;backdrop-filter:blur(18px) saturate(190%);-webkit-backdrop-filter:blur(18px) saturate(190%);animation:glow 6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 12px 32px #ff5a7e73,0 4px 12px #14213d26,inset 0 1px 0 #fff}33%{box-shadow:0 12px 32px #38bdf880,0 4px 12px #14213d26,inset 0 1px 0 #fff}66%{box-shadow:0 12px 32px #ffc43d8c,0 4px 12px #14213d26,inset 0 1px 0 #fff}}
+nav button{flex:1;border:0;background:none;color:var(--ink);border-radius:99px;padding:7px 4px;font-size:11px;font-weight:800;transition:transform .2s}
+nav button:active{transform:scale(.9)}
 nav button b{display:block;font-size:22px}
-nav .on{background:#ffffff22;color:#fff}
-main{position:relative;z-index:1;height:100%;overflow-y:auto;padding:calc(76px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)) 16px calc(100px + var(--tg-safe-area-inset-bottom,0px))}
-#app{min-height:100%;display:flex;flex-direction:column;gap:12px}
-h2{text-align:center}
-.box{background:#ffffff14;border:1px solid #ffffff2a;border-radius:20px;padding:16px}
-.grow{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;text-align:center}
-.btn{width:100%;border:0;border-radius:18px;padding:17px;font-size:17px;font-weight:700;color:#fff;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 6px 0 #581c87}
-.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #581c87}
-.green{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 0 #065f46}
-.alt{background:#ffffff1f;box-shadow:0 6px 0 #0006}
-input[type=text]{width:100%;padding:13px;margin:5px 0;border-radius:12px;border:1px solid #ffffff33;background:#0006;color:#fff;font-size:16px}
-label{display:flex;gap:10px;align-items:center}
-.scene{perspective:600px;height:170px;display:flex;align-items:center}
-.cube{width:110px;height:110px;position:relative;transform-style:preserve-3d;animation:spin 10s linear infinite}
-.cube i{position:absolute;inset:0;display:grid;place-items:center;font-size:58px;font-style:normal;border-radius:18px;background:linear-gradient(135deg,#a78bfa,#6d28d9);border:2px solid #fff6}
-@keyframes spin{from{transform:rotateX(-20deg) rotateY(0)}to{transform:rotateX(-20deg) rotateY(360deg)}}
-.big{font-size:76px;font-weight:900;text-shadow:0 6px 0 #6d28d9,0 14px 24px #000a}
-.ok{border-color:#34d399;background:#10b98133}.no{border-color:#fb7185;background:#f43f5e33}
+nav .on{color:#fff;background:linear-gradient(120deg,#ff7a59,#ff4d7e,#a855f7,#ff7a59);background-size:300% 100%;animation:flow 5s linear infinite;box-shadow:0 6px 16px #ff4d7e80,inset 0 1px 0 #ffffff80}
+nav .on b{animation:hop 1.4s ease-in-out infinite}
+@keyframes flow{to{background-position:300% 0}}
+@keyframes hop{50%{transform:translateY(-4px) rotate(-8deg) scale(1.12)}}
+h2{text-align:center;font-size:25px;line-height:1.25}
+.sub{text-align:center;color:#4b587c;font-weight:600}
+.box{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 10px 26px #14213d17}
+.grow{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;text-align:center}
+.btn{width:100%;border:0;border-radius:20px;padding:16px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff7a59,#ff4d7e);box-shadow:0 5px 0 #c92f5b}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0003}
+.btn:disabled{opacity:.45}
+.green{background:linear-gradient(135deg,#14c9b0,#0ea5a0);box-shadow:0 5px 0 #08766f}
+.yellow{background:linear-gradient(135deg,#ffd451,#ffb020);box-shadow:0 5px 0 #c67f00;color:#3b2700}
+.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c9d3e8}
+.row{display:flex;gap:10px}
+.row .btn{font-size:14px;padding:13px 8px}
+.hero{font-size:92px;animation:bob 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 16px 10px #14213d33)}
+@keyframes bob{to{transform:translateY(-14px) rotate(8deg)}}
+.bar{display:flex;gap:5px}
+.bar i{flex:1;height:8px;border-radius:9px;background:#14213d1c}
+.bar i.done{background:var(--teal)}
+.bar i.now{background:var(--coral)}
+.line{height:8px;border-radius:9px;background:#14213d1c;overflow:hidden;flex:none}
+.line i{display:block;height:100%;background:var(--teal)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;min-height:112px;border:3px solid transparent;border-radius:24px;padding:14px 10px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 0 #14213d1a;animation:pop .35s both;overflow-wrap:anywhere}
+.tile em{font-style:normal;font-size:36px}
+.tile:nth-child(1){background:#ffe1e3}.tile:nth-child(2){background:#dcefff}.tile:nth-child(3){background:#d9f8ee}.tile:nth-child(4){background:#fff0c2}
+.tile.sel{border-color:var(--ink);transform:scale(1.03)}
+.tile.sel::after{content:"✓";position:absolute;top:-8px;right:-6px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;border:2px solid #fff}
+@keyframes pop{from{opacity:0;transform:scale(.85)}}
+input[type=text],input[type=number]{width:100%;min-width:0;padding:13px;border-radius:14px;border:2px solid #d6deef;background:#fff;font-size:16px;outline:0}
+input:focus{border-color:var(--sky)}
+.edit{display:flex;flex-direction:column;gap:9px}
+.edit label{display:flex;gap:10px;align-items:center}
+.edit [type=radio]{width:22px;height:22px;flex:none;accent-color:var(--teal)}
+.item{display:flex;gap:10px;align-items:center;text-align:left}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}
+.item small{display:block;color:#08766f;font-weight:700}
+.item button{border:0;background:#eef2fb;border-radius:12px;width:38px;height:38px;flex:none}
+.big{font-size:80px;font-weight:900;color:var(--coral);text-shadow:0 5px 0 #fff}
+.ok{background:#d9f8ee}.no{background:#ffe1e3}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;z-index:9;pointer-events:none;animation:fall 2.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 </style>
 </head>
 <body>
-<div id="bg"></div>
-<header>🤝 Bilasanmi?</header>
+<canvas id="scene" aria-hidden="true"></canvas>
+<header><span>🤝 Bilasanmi?</span></header>
 <main><div id="app"></div></main>
 <nav></nav>
 <script>
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 if (["android", "ios"].includes(tg.platform) && tg.isVersionAtLeast("8.0")) tg.requestFullscreen();
+tg.setHeaderColor?.("#ffe9a8"); tg.setBackgroundColor?.("#ffe9a8");
 const app = document.getElementById("app");
-["💜","⭐","🎯","🎁","🔥","❓","🏆","✨"].forEach((e, i) => document.getElementById("bg").append(
-  Object.assign(document.createElement("span"), { textContent: e,
-    style: `left:${(i * 37) % 88}%;top:${8 + (i * 23) % 80}%;animation-delay:-${i * 1.3}s` })));
+const me = tg.initDataUnsafe?.user?.first_name || "Men";
+
+/* ===== TAYYOR SAVOLLAR: o‘zingiz qo‘shishingiz mumkin. {ism} o‘rniga ismingiz qo‘yiladi ===== */
+const BANK = [
+  ["{ism} erta turadimi yoki tungi boyo‘g‘limi?", "🌅 Erta turadi", "🦉 Tungi boyo‘g‘li", "😴 Tushgacha uxlaydi", "☕ Umuman uxlamaydi"],
+  ["{ism}ning sevimli taomi qaysi?", "🍚 Osh", "🥟 Somsa", "🍕 Pitsa", "🍔 Burger"],
+  ["{ism} qaysi ichimlikni tanlaydi?", "🍵 Choy", "☕ Qahva", "🥤 Gazli suv", "🧃 Sharbat"],
+  ["{ism} bo‘sh vaqtida nima qiladi?", "📱 Telefon o‘ynaydi", "⚽ Sport", "📚 Kitob o‘qiydi", "😴 Uxlaydi"],
+  ["{ism}ning eng yoqtirgan fasli?", "🌸 Bahor", "☀️ Yoz", "🍂 Kuz", "❄️ Qish"],
+  ["{ism}ga qaysi rang yoqadi?", "🔵 Ko‘k", "🔴 Qizil", "⚫ Qora", "⚪ Oq"],
+  ["{ism} qayerga sayohat qilishni xohlaydi?", "🗼 Parij", "🏙️ Dubay", "🗾 Yaponiya", "🕌 Istanbul"],
+  ["{ism}ga qanday sovg‘a yoqadi?", "💵 Pul", "📱 Gadjet", "👕 Kiyim", "🎁 Syurpriz"],
+  ["{ism} jahli chiqsa nima qiladi?", "🤐 Jim bo‘ladi", "🗣️ Baqiradi", "🚶 Ketib qoladi", "🍫 Shirinlik yeydi"],
+  ["{ism}ning orzusidagi ish?", "💻 Dasturchi", "💼 Biznesmen", "🩺 Shifokor", "🎬 Bloger"],
+  ["{ism} qaysi hayvonni yaxshi ko‘radi?", "🐱 Mushuk", "🐶 Kuchuk", "🐴 Ot", "🦜 To‘tiqush"],
+  ["{ism} qaysi sportni yoqtiradi?", "⚽ Futbol", "🥊 Boks", "🏐 Voleybol", "♟️ Shaxmat"],
+  ["{ism} uchun eng muhimi nima?", "👪 Oila", "🤝 Do‘stlik", "💰 Muvaffaqiyat", "🕊️ Xotirjamlik"],
+  ["{ism} qanday film ko‘radi?", "😂 Komediya", "💥 Jangari", "😱 Qo‘rqinchli", "💞 Melodrama"],
+  ["{ism} kechikadigan odammi?", "⏰ Doim vaqtida", "🐢 Doim kechikadi", "🏃 Oxirgi daqiqada", "🤷 Kayfiyatga qarab"],
+  ["{ism} qanday musiqa tinglaydi?", "🎤 Pop", "🎧 Rep", "🪕 Milliy", "🎹 Sokin kuylar"],
+  ["{ism}ning sevimli mevasi?", "🍉 Tarvuz", "🍓 Qulupnay", "🍌 Banan", "🍇 Uzum"],
+  ["{ism} qaysi shirinlikni tanlaydi?", "🍫 Shokolad", "🍰 Tort", "🍦 Muzqaymoq", "🍯 Holva"],
+  ["{ism} nonushtada nimani xush ko‘radi?", "🍳 Tuxum", "🥣 Bo‘tqa", "🥪 Buterbrod", "🙅 Nonushta qilmaydi"],
+  ["{ism} taomning qanaqasini yoqtiradi?", "🌶️ Achchiq", "🧂 Sho‘r", "🍬 Shirin", "🍋 Nordon"],
+  ["{ism} ovqat pishirishga qanday qaraydi?", "👨‍🍳 Ustasi", "🍳 Tuxum qovura oladi", "🔥 Kuydirib qo‘yadi", "📦 Buyurtma beradi"],
+  ["{ism} qaysi fast-fudni tanlaydi?", "🌭 Xot-dog", "🌯 Lavash", "🍗 Qovurilgan tovuq", "🍟 Kartoshka fri"],
+  ["{ism} choyni qanday ichadi?", "🍬 Shakarli", "🍋 Limonli", "🌿 Ko‘k choy", "🥛 Sutli"],
+  ["{ism} qaysi taomni yoqtirmaydi?", "🧅 Piyozli", "🐟 Baliq", "🥦 Sabzavot", "🍲 Sho‘rva"],
+  ["{ism} kechasi ochqasa nima qiladi?", "🧊 Muzlatkichga boradi", "📦 Buyurtma beradi", "💧 Suv ichib yotadi", "😴 Ertalabni kutadi"],
+  ["{ism} qaysi telefonni tanlaydi?", "🍎 iPhone", "🤖 Samsung", "📱 Xiaomi", "🤷 Farqi yo‘q"],
+  ["{ism} qaysi ijtimoiy tarmoqda ko‘p o‘tiradi?", "✈️ Telegram", "📸 Instagram", "▶️ YouTube", "🎵 TikTok"],
+  ["{ism} telefonining quvvati odatda qanday?", "🔋 Doim to‘la", "🪫 Doim tugayapti", "🔌 Zaryaddan uzmaydi", "🤷 E’tibor bermaydi"],
+  ["{ism} xabarga qanchada javob beradi?", "⚡ Darhol", "🕐 Bir soatda", "📅 Ertasiga", "👻 Javob bermaydi"],
+  ["{ism} do‘stlariga ko‘proq nima yuboradi?", "🎙️ Ovozli xabar", "✍️ Matn", "😂 Stiker", "🎬 Video"],
+  ["{ism} qanday o‘yinlarni yoqtiradi?", "🔫 Otishma", "🏎️ Poyga", "⚽ Futbol o‘yini", "🧩 Mantiqiy"],
+  ["{ism} birinchi bo‘lib nimani tekshiradi?", "✈️ Xabarlar", "📸 Lenta", "⏰ Soat", "🌦️ Ob-havo"],
+  ["{ism} rasmga tushishni yoqtiradimi?", "🤳 Juda ham", "🙂 Ba’zan", "🙈 Yoqtirmaydi", "📷 Faqat boshqalarni oladi"],
+  ["{ism} qaysi texnikani orzu qiladi?", "💻 Noutbuk", "🎮 O‘yin pristavkasi", "⌚ Aqlli soat", "🎧 Quloqchin"],
+  ["{ism} internet o‘chib qolsa nima qiladi?", "😱 Vahima qiladi", "😴 Uxlaydi", "📚 Kitob o‘qiydi", "🚶 Ko‘chaga chiqadi"],
+  ["{ism} do‘stlar davrasida kim bo‘ladi?", "😂 Hazilkash", "🧠 Maslahatgo‘y", "🤫 Jim o‘tiruvchi", "👑 Tashkilotchi"],
+  ["{ism} xafa bo‘lsa nima yordam beradi?", "🫂 Suhbat", "🎧 Musiqa", "🍕 Ovqat", "🚪 Yolg‘izlik"],
+  ["qaysi biri {ism}ga ko‘proq mos?", "🦁 Jasur", "🦊 Ayyor", "🐼 Yuvosh", "🐝 Tinim bilmas"],
+  ["{ism} sir saqlay oladimi?", "🔒 Qabrdek", "🙂 Ko‘pincha", "🫢 Bittagina odamga aytadi", "📢 Hammaga aytadi"],
+  ["{ism} pul tushsa nima qiladi?", "🏦 Yig‘adi", "🛍️ Xarid qiladi", "🍽️ Mehmon qiladi", "✈️ Sayohat qiladi"],
+  ["{ism} nimadan ko‘proq qo‘rqadi?", "🕷️ Hasharotdan", "🏔️ Balandlikdan", "🌑 Qorong‘ilikdan", "🐕 Itdan"],
+  ["{ism} uyatchanmi?", "🙈 Juda", "🙂 Biroz", "😎 Umuman yo‘q", "🎭 Begonalar oldida"],
+  ["{ism} qaror qabul qilishda qanday?", "⚡ Tez hal qiladi", "🤔 Uzoq o‘ylaydi", "👥 Maslahat so‘raydi", "🪙 Tavakkal qiladi"],
+  ["{ism} xonasi odatda qanday?", "✨ Toza", "🌪️ To‘zg‘igan", "🧺 Mehmon kelsa toza", "📦 O‘z tartibi bor"],
+  ["{ism} eng kuchli tomoni nima?", "🧠 Aqli", "❤️ Mehri", "😂 Hazili", "💪 Irodasi"],
+  ["{ism} nima tez jahlini chiqaradi?", "🤥 Yolg‘on", "⏳ Kutish", "🔊 Shovqin", "🍽️ Ochlik"],
+  ["{ism} kulgisi qanday?", "🤣 Baland", "🤭 Sekin", "😆 To‘xtamaydi", "😏 Jilmayib qo‘yadi"],
+  ["{ism} bahslashganda nima qiladi?", "🗣️ Oxirigacha tortishadi", "🤝 Kelishadi", "🙄 Mavzuni yopadi", "📚 Dalil qidiradi"],
+  ["{ism} rejasiz taklif qilinsa boradimi?", "🚀 Darhol", "🤔 O‘ylab ko‘radi", "🏠 Uyda qoladi", "💰 Kim to‘lashiga qarab"],
+  ["{ism} dam olish kuni qayerda bo‘ladi?", "🏠 Uyda", "🌳 Tabiatda", "🛍️ Savdo markazida", "👥 Do‘stlar bilan"],
+  ["{ism} qaysi ob-havoni yoqtiradi?", "☀️ Issiq", "🌧️ Yomg‘irli", "❄️ Qorli", "🌤️ Salqin"],
+  ["{ism} dengizmi yoki tog‘?", "🏖️ Dengiz", "🏔️ Tog‘", "🌲 O‘rmon", "🏙️ Katta shahar"],
+  ["{ism} qanday transportni yoqtiradi?", "🚗 Mashina", "✈️ Samolyot", "🚆 Poyezd", "🚲 Velosiped"],
+  ["{ism} qaysi mashinani orzu qiladi?", "🚘 Mercedes", "🏎️ BMW", "⚡ Tesla", "🚙 Jip"],
+  ["{ism} qayerda yashashni xohlaydi?", "🏡 Hovlida", "🏢 Ko‘p qavatlida", "🏔️ Qishloqda", "🌍 Chet elda"],
+  ["{ism} qaysi davlatni ko‘rmoqchi?", "🇹🇷 Turkiya", "🇰🇷 Koreya", "🇺🇸 AQSh", "🇸🇦 Saudiya"],
+  ["{ism} maktabda sevimli fani qaysi edi?", "➗ Matematika", "📖 Adabiyot", "🇬🇧 Ingliz tili", "🏃 Jismoniy tarbiya"],
+  ["{ism} qaysi tilni o‘rganmoqchi?", "🇬🇧 Ingliz", "🇷🇺 Rus", "🇰🇷 Koreys", "🇸🇦 Arab"],
+  ["{ism} imtihonga qanday tayyorlanadi?", "📚 Oldindan", "🌙 Oxirgi kechada", "📝 Shpargalka yozadi", "🍀 Omadga ishonadi"],
+  ["{ism} qaysi sohaga qiziqadi?", "💻 Texnologiya", "🎨 San’at", "💼 Biznes", "🔬 Fan"],
+  ["{ism} ishda qaysi birini tanlaydi?", "💰 Katta maosh", "😊 Yaxshi jamoa", "🕒 Erkin vaqt", "📈 O‘sish"],
+  ["{ism} omma oldida gapira oladimi?", "🎤 Bemalol", "😅 Hayajonlanadi", "🙅 Qochadi", "📄 Qog‘ozga qarab"],
+  ["{ism} qanday kitob o‘qiydi?", "🕵️ Detektiv", "🚀 Fantastika", "💡 Rivojlanish", "🙅 O‘qimaydi"],
+  ["{ism} qaysi superkuchni tanlaydi?", "🕊️ Uchish", "👻 Ko‘rinmaslik", "🧠 Fikr o‘qish", "⏳ Vaqtni to‘xtatish"],
+  ["{ism} million dollar yutsa birinchi nima oladi?", "🏠 Uy", "🚗 Mashina", "✈️ Sayohat", "💼 Biznes"],
+  ["{ism} mashhur bo‘lsa kim bo‘lardi?", "🎤 Qo‘shiqchi", "⚽ Futbolchi", "🎬 Aktyor", "📹 Bloger"],
+  ["{ism} qaysi multfilm qahramoniga o‘xshaydi?", "😺 Sho‘x mushuk", "🐭 Ayyor sichqon", "🐻 Dangasa ayiq", "🐰 Chaqqon quyon"],
+  ["{ism} qanday kiyinadi?", "👟 Sport uslubi", "👔 Klassik", "🧢 Erkin", "✨ Moda bo‘yicha"],
+  ["{ism} qaysi oyoq kiyimni ko‘p kiyadi?", "👟 Krossovka", "👞 Tufli", "🩴 Shippak", "🥾 Botinka"],
+  ["{ism} sochiga qancha vaqt sarflaydi?", "⚡ Bir daqiqa", "🪞 Besh daqiqa", "💇 Yarim soat", "🧢 Bosh kiyim kiyadi"],
+  ["{ism} nimani tez-tez yo‘qotadi?", "🔑 Kalit", "🎧 Quloqchin", "🔌 Zaryadlovchi", "🙅 Hech narsani"],
+  ["{ism} uyqudan turishi qanday?", "⏰ Birinchi budilnikda", "😴 Beshinchisida", "👩 Kimdir uyg‘otadi", "🌅 O‘zi turadi"],
+  ["{ism} do‘konda qanday xarid qiladi?", "⚡ Tez oladi", "🔍 Uzoq tanlaydi", "💸 Narxiga qaraydi", "🛒 Ortiqcha oladi"],
+  ["{ism} mehmonga borsa nima qiladi?", "🍽️ Ovqatga qaraydi", "💬 Gaplashadi", "📱 Telefonda", "🔌 Zaryad so‘raydi"],
+  ["{ism} to‘yda qayerda bo‘ladi?", "💃 Raqsda", "🍚 Dasturxonda", "📸 Rasmda", "🚪 Erta ketadi"],
+  ["{ism} qaysi bayramni ko‘proq yoqtiradi?", "🎄 Yangi yil", "🌷 Navro‘z", "🌙 Hayit", "🎂 Tug‘ilgan kun"],
+  ["{ism} tug‘ilgan kunini qanday nishonlaydi?", "🎉 Katta ziyofat", "👥 Do‘stlar bilan", "👪 Oilada", "🙅 Nishonlamaydi"],
+  ["{ism} qaysi gulni yoqtiradi?", "🌹 Atirgul", "🌷 Lola", "🌻 Kungaboqar", "🌵 Kaktus"],
+  ["{ism} qaysi hidni yoqtiradi?", "🌧️ Yomg‘ir", "🍞 Yangi non", "☕ Qahva", "🌸 Gul"],
+  ["{ism} karaokeda nima qiladi?", "🎤 Birinchi kuylaydi", "👏 Qarsak chaladi", "🙈 Yashirinadi", "🎶 Faqat jo‘r bo‘ladi"],
+  ["{ism} futbol ko‘rganda qanday?", "📣 Baqirib ko‘radi", "🧘 Tinch ko‘radi", "📱 Natijani tekshiradi", "🙅 Ko‘rmaydi"],
+  ["{ism} qanday sport bilan shug‘ullanmoqchi?", "🏋️ Zal", "🏊 Suzish", "🏃 Yugurish", "🛋️ Divanda yotish"],
+  ["{ism} kuniga eng ko‘p nima deydi?", "👌 Xo‘p", "⏳ Hozir", "🤷 Bilmadim", "😂 Zo‘r-ku"],
+  ["sizga qo‘ng‘iroq bo‘lsa {ism} nima qiladi?", "📞 Darhol oladi", "⏳ Keyinroq qiladi", "💬 Xabar yozadi", "🙈 Ko‘rmaganga oladi"],
+  ["{ism} eng yaxshi dam olishi qaysi?", "😴 Uyqu", "🎬 Kino", "🎮 O‘yin", "🚶 Sayr"],
+  ["{ism} qaysi vaqtda eng faol bo‘ladi?", "🌅 Tongda", "☀️ Kunduzi", "🌆 Kechqurun", "🌙 Tunda"],
+  ["{ism} kelajakda nechta farzand xohlaydi?", "1️⃣ Bitta", "2️⃣ Ikkita", "3️⃣ Uchta", "🖐️ To‘rt va undan ko‘p"],
+  ["{ism} do‘stida eng qadrlaydigani nima?", "🤝 Sadoqat", "🗣️ Rostgo‘ylik", "😂 Hazil", "🫂 Qo‘llab-quvvatlash"],
+  ["{ism}ni nima eng ko‘p xursand qiladi?", "🎁 Sovg‘a", "🍕 Mazali ovqat", "💬 Iliq so‘z", "💵 Pul"],
+  ["{ism} qaysi biridan voz kecholmaydi?", "📱 Telefon", "☕ Qahva yoki choy", "🎧 Musiqa", "🛏️ Uyqu"],
+  ["{ism} yomg‘irda qolsa nima qiladi?", "🏃 Yuguradi", "☔ Soyabon ochadi", "💃 Zavqlanadi", "🚕 Taksi chaqiradi"],
+  ["{ism} kinoda nima yeydi?", "🍿 Popkorn", "🍫 Shokolad", "🥤 Faqat ichimlik", "🙅 Hech narsa"],
+  ["{ism} haydovchilikka qanday qaraydi?", "🏎️ Tez haydaydi", "🐢 Ehtiyotkor", "🧭 Yo‘lovchi bo‘ladi", "📚 Endi o‘rganyapti"],
+  ["{ism} vazifani qachon bajaradi?", "✅ Darhol", "📅 Muddatida", "🔥 Oxirgi daqiqada", "🙃 Unutadi"],
+  ["{ism} tanimagan odam bilan qanday gaplashadi?", "😄 Tez do‘stlashadi", "🙂 Muloyim", "🤐 Kam gapiradi", "👀 Avval kuzatadi"],
+  ["{ism} qaysi shaharni yaxshi ko‘radi?", "🏙️ Toshkent", "🕌 Samarqand", "🏛️ Buxoro", "🏰 Xiva"],
+  ["{ism} qaysi birini tanlaydi?", "🧠 Aql", "💰 Boylik", "❤️ Sevgi", "🍀 Omad"],
+  ["{ism} hayotdagi shiori qaysi?", "🚀 Olg‘a!", "🧘 Shoshilma", "😎 Muammo yo‘q", "🤲 Sabr qil"],
+  ["{ism} qaysi mavsumiy mashg‘ulotni yoqtiradi?", "⛷️ Chang‘i", "🏊 Cho‘milish", "🍁 Sayr", "🌱 Gul ekish"],
+  ["{ism} navbatda turganda nima qiladi?", "📱 Telefon o‘ynaydi", "💬 Gaplashadi", "😤 Asabiylashadi", "🧘 Sabr qiladi"],
+  ["{ism} qanday soat taqadi?", "⌚ Aqlli soat", "🕰️ Klassik soat", "📿 Bilakuzuk", "🙅 Hech narsa"],
+  ["{ism} qaysi ichimlikni issiq kunda tanlaydi?", "💧 Muzdek suv", "🍋 Limonad", "🥛 Ayron", "🍨 Kokteyl"],
+  ["{ism} yangi narsani qanday o‘rganadi?", "▶️ Video ko‘rib", "📖 O‘qib", "🛠️ Sinab ko‘rib", "🙋 So‘rab"],
+  ["{ism} uyda qaysi ishni yoqtirmaydi?", "🍽️ Idish yuvish", "🧹 Supurish", "👕 Dazmol", "🛒 Bozorga borish"],
+];
+
+const DRAFT = "draft:" + (tg.initDataUnsafe?.user?.id || 0);
+let draft = [];
+try { draft = JSON.parse(localStorage.getItem(DRAFT)) || []; } catch {}
+const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch {} };
+
+const fromBank = ([q, ...o]) => ({ q: q.replace("{ism}", me), o, c: -1 });
+const unused = () => BANK.map(fromBank).filter(b => !draft.some(d => d.q === b.q));
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const ready = x => x.q.trim() && x.o.filter(t => t.trim()).length >= 2 && x.o[x.c]?.trim();
+
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
   e.append(...kids); return e;
 }
 const btn = (text, onclick, kind = "") => el("button", { textContent: text, onclick, className: "btn " + kind });
 const box = (...kids) => el("div", { className: "box" }, ...kids);
+const row = (...kids) => el("div", { className: "row" }, ...kids);
 const title = t => el("h2", { textContent: t });
+const sub = t => el("p", { className: "sub", textContent: t });
+const hero = e => el("div", { className: "hero", textContent: e });
 const show = (...kids) => { app.replaceChildren(...kids); document.querySelector("main").scrollTop = 0; };
-const cube = () => el("div", { className: "scene" }, el("div", { className: "cube" },
-  ...["🤝","🎯","🏆","💜","🎁","❓"].map((e, i) => el("i", { textContent: e,
-    style: `transform:${i < 4 ? `rotateY(${i * 90}deg)` : `rotateX(${i === 4 ? 90 : -90}deg)`} translateZ(55px)` }))));
+const buzz = () => tg.HapticFeedback?.selectionChanged?.();
+const bar = (n, now, done) => {
+  const list = Array.from({ length: n }, (_, k) => k);
+  if (n <= 20) return el("div", { className: "bar" },
+    ...list.map(k => el("i", { className: k === now ? "now" : done(k) ? "done" : "" })));
+  return el("div", { className: "line" }, el("i", { style: `width:${list.filter(done).length / n * 100}%` }));
+};
+
+/* variantlar: boshidagi emoji katta ko‘rinadi */
+function tiles(options, selected, pick) {
+  return el("div", { className: "tiles" }, ...options.map((text, k) => {
+    if (!text.trim()) return "";
+    const m = text.match(/^(\p{Extended_Pictographic}\S*)\s+(.+)$/u);
+    return el("button", { className: "tile" + (k === selected ? " sel" : ""), onclick: () => pick(k) },
+      el("em", { textContent: m ? m[1] : "💬" }), m ? m[2] : text);
+  }));
+}
+
+function confetti() {
+  const colors = ["#ff5a5f", "#ffc43d", "#06b6a4", "#38bdf8", "#a855f7"];
+  for (let i = 0; i < 60; i++) {
+    const c = el("div", { className: "confetti",
+      style: `left:${Math.random() * 100}%;background:${colors[i % 5]};animation-delay:${Math.random()}s` });
+    document.body.append(c); setTimeout(() => c.remove(), 4000);
+  }
+  tg.HapticFeedback?.notificationOccurred?.("success");
+}
 
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET",
@@ -72,65 +252,160 @@ const fail = e => tg.showAlert(e.message);
 
 const tabs = [["🏠","Bosh sahifa",home], ["📝","Test tuzish",create], ["📊","Natijalar",results]];
 const nav = document.querySelector("nav");
-tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: fn }, el("b", { textContent: icon }), name)));
+tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { buzz(); fn(); } }, el("b", { textContent: icon }), name)));
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));
 
 function home() {
   active(0);
-  show(el("div", { className: "grow" }, cube(), title("Do‘stingiz sizni qanchalik biladi?"),
-    el("p", { textContent: "📝 Savol tuzing  📤 Ulashing  🏆 Bilib oling" })),
-    btn("✨ Test tuzish", create), btn("📊 Do‘stlar natijalari", results, "alt"));
+  show(el("div", { className: "grow" }, hero("🥳"), title("Do‘stingiz sizni qanchalik biladi?"),
+      sub("Savollarni tanlang, javobingizni belgilang va do‘stlarga yuboring")),
+    btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
+    btn("📊 Do‘stlar natijalari", results, "alt"),
+    el("div", { style: "height:76px;flex:none" }));
 }
 
+/* ===== TEST TUZISH ===== */
 function create() {
   active(1);
-  const list = el("div", { style: "display:grid;gap:12px" });
-  let n = 0;
-  function add() {
-    if (list.children.length >= 20) return;
-    const name = "c" + n++;
-    const card = box(el("input", { type: "text", className: "q", placeholder: "❓ Savol (masalan: Sevimli taomim?)", maxLength: 200 }));
-    for (let i = 0; i < 4; i++)
-      card.append(el("label", {}, el("input", { type: "radio", name, checked: i === 0 }),
-        el("input", { type: "text", className: "o", placeholder: "Variant " + (i + 1) })));
-    list.append(card);
-  }
-  async function save() {
-    const questions = [...list.children].map(card => {
-      const filled = [...card.querySelectorAll("label")].map(l => ({
-        text: l.querySelector(".o").value.trim(), ok: l.querySelector("[type=radio]").checked })).filter(o => o.text);
-      return { q: card.querySelector(".q").value.trim(), options: filled.map(o => o.text),
-               correct: filled.findIndex(o => o.ok) };
-    });
-    if (questions.some(x => !x.q || x.options.length < 2 || x.correct < 0))
-      return tg.showAlert("Har savolga matn, kamida 2 ta variant va to‘g‘ri javob kerak");
-    try {
-      const { link } = await api("/api/quiz", { questions });
-      show(el("div", { className: "grow" }, cube(), title("🎉 Test tayyor!")), ...shareButtons(link));
-    } catch (e) { fail(e); }
-  }
-  add();
-  show(title("📝 Savollaringiz"), el("p", { textContent: "To‘g‘ri javob yonidagi doirani belgilang." }),
-    list, btn("➕ Savol qo‘shish", add, "alt"), btn("💾 Saqlash", save, "green"));
+  if (!draft.length) return chooseCount();
+  const first = draft.findIndex(x => !ready(x));
+  first < 0 ? overview() : step(first);
+}
+
+function chooseCount() {
+  active(1);
+  const start = n => {
+    n = Math.round(n);
+    if (!(n >= 1 && n <= 100)) return tg.showAlert("1 dan 100 gacha son kiriting");
+    buzz(); draft = shuffle(BANK.map(fromBank)).slice(0, n); keep(); step(0);
+  };
+  const own = el("input", { type: "number", min: 1, max: 100, inputMode: "numeric", placeholder: "Boshqa son (1–100)" });
+  show(el("div", { className: "grow" }, hero("🔢"), title("Nechta savol bo‘lsin?"),
+      sub("Savol va javob variantlarini o‘zimiz taklif qilamiz")),
+    el("div", { className: "chips" }, ...[5, 10, 15, 20, 50, 100].map(n => btn(String(n), () => start(n), "yellow"))),
+    own, btn("Boshlash ➡️", () => start(Number(own.value)), "green"));
+}
+
+function step(i) {
+  active(1);
+  const x = draft[i];
+  const go = j => { keep(); j < draft.length ? step(j) : overview(); };
+  let locked = false;
+  show(sub(`Savol ${i + 1}/${draft.length} · o‘zingizga mos javobni tanlang`),
+    bar(draft.length, i, k => ready(draft[k])),
+    box(title(x.q)),
+    tiles(x.o, x.c, k => {
+      if (locked) return;
+      locked = true; x.c = k; buzz(); keep();
+      app.querySelectorAll(".tile").forEach(t => t.classList.remove("sel"));
+      const chosen = [...app.querySelectorAll(".tile")][x.o.slice(0, k).filter(t => t.trim()).length];
+      chosen.classList.add("sel");
+      const screen = app.firstChild;
+      setTimeout(() => { if (app.firstChild === screen) go(i + 1); }, 220);
+    }),
+    row(btn("✏️ Tahrirlash", () => edit(i), "alt"),
+      btn("🔄 Boshqa savol", () => {
+        const pool = unused();
+        if (!pool.length) return tg.showAlert("Tayyor savollar tugadi. Tahrirlash orqali o‘zingiz yozing.");
+        draft[i] = shuffle(pool)[0]; keep(); step(i);
+      }, "alt")),
+    Object.assign(btn(i === draft.length - 1 ? "Tayyor ✅" : "Keyingi ➡️", () => go(i + 1), "green"), { disabled: !ready(x) }),
+    row(btn("⬅️ Orqaga", () => i ? step(i - 1) : home(), "alt"), btn("📋 Ro‘yxat", overview, "alt")));
+}
+
+function edit(i, isNew) {
+  const x = isNew ? { q: "", o: ["", "", "", ""], c: 0 } : draft[i];
+  const q = el("input", { type: "text", value: x.q, maxLength: 200, placeholder: "❓ Savolingiz" });
+  const rows = [0, 1, 2, 3].map(k => el("label", {},
+    el("input", { type: "radio", name: "correct", checked: x.c === k }),
+    el("input", { type: "text", value: x.o[k] || "", maxLength: 80, placeholder: `Variant ${k + 1}` + (k > 1 ? " (ixtiyoriy)" : "") })));
+  const save = () => {
+    const all = rows.map(r => ({ t: r.lastChild.value.trim(), ok: r.firstChild.checked }));
+    const filled = all.filter(o => o.t);
+    const next = { q: q.value.trim(), o: filled.map(o => o.t), c: filled.findIndex(o => o.ok) };
+    if (!next.q || next.o.length < 2 || next.c < 0)
+      return tg.showAlert("Savol, kamida 2 ta variant va to‘g‘ri javobni belgilang");
+    draft[i] = next; keep(); isNew ? overview() : step(i);
+  };
+  show(title(isNew ? "✍️ Yangi savol" : "✏️ Tahrirlash"), sub("To‘g‘ri javob yonidagi doirani belgilang"),
+    el("div", { className: "box edit" }, q, ...rows),
+    btn("💾 Saqlash", save, "green"), btn("Bekor qilish", () => isNew ? overview() : step(i), "alt"));
+}
+
+function overview() {
+  active(1);
+  const full = draft.length >= 100;
+  const add = fn => () => full ? tg.showAlert("Eng ko‘pi 100 ta savol") : fn();
+  show(title("📋 Testingiz"), sub(`${draft.filter(ready).length}/${draft.length} ta savol tayyor`),
+    ...draft.map((x, i) => el("div", { className: "box item" },
+      el("div", {}, el("b", { textContent: `${i + 1}. ${x.q}` }),
+        el("small", { textContent: ready(x) ? "✓ " + x.o[x.c] : "⚠️ Javob tanlanmagan" })),
+      el("button", { textContent: "✏️", onclick: () => step(i) }),
+      el("button", { textContent: "🗑️", onclick: () => { draft.splice(i, 1); keep(); overview(); } }))),
+    row(btn("➕ Tayyor savol", add(() => {
+        const pool = unused();
+        if (!pool.length) return tg.showAlert("Tayyor savollar tugadi");
+        draft.push(shuffle(pool)[0]); keep(); step(draft.length - 1);
+      }), "yellow"),
+      btn("✍️ O‘zim yozaman", add(() => edit(draft.length, true)), "alt")),
+    btn("🚀 Saqlash va ulashish", publish, "green"),
+    btn("🔄 Yangidan boshlash", () => tg.showConfirm("Hozirgi savollar o‘chadi. Davom etasizmi?",
+      ok => { if (ok) { draft = []; keep(); chooseCount(); } }), "alt"));
+}
+
+let saving = false;
+async function publish() {
+  const i = draft.findIndex(x => !ready(x));
+  if (i >= 0) return step(i);
+  if (!draft.length) return tg.showAlert("Kamida 1 ta savol qo‘shing");
+  if (saving) return;
+  saving = true;
+  const questions = draft.map(x => {
+    const options = x.o.filter(t => t.trim());
+    return { q: x.q, options, correct: options.indexOf(x.o[x.c]) };
+  });
+  try {
+    const { link } = await api("/api/quiz", { questions });
+    show(el("div", { className: "grow" }, hero("🎉"), title("Test tayyor!"), sub("Endi do‘stlaringizga yuboring")),
+      ...shareButtons(link), btn("✏️ O‘zgartirish (yangi havola)", overview, "alt"));
+    confetti();
+  } catch (e) { fail(e); }
+  saving = false;
+}
+
+/* story rasmi oldindan yuklanadi, tugma bosilganda kutilmaydi */
+let storyFile;
+function loadStory() {
+  if (!storyFile) fetch("/story.png").then(r => r.blob())
+    .then(b => storyFile = new File([b], "story.png", { type: "image/png" })).catch(() => {});
+}
+
+function instagramStory(link) {
+  navigator.clipboard?.writeText(link).catch(() => {});
+  const image = location.origin + "/story.png";
+  const manual = () => tg.showAlert("Havola nusxalandi. Rasmni saqlang, Instagram’da story’ga qo‘ying va “Havola” stikeriga joylang.", () => {
+    if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: image, file_name: "story.png" }, ok => { if (ok) tg.openLink("https://www.instagram.com/"); });
+    else tg.openLink(image);
+  });
+  if (storyFile && navigator.canShare?.({ files: [storyFile] }))
+    navigator.share({ files: [storyFile] }).catch(e => { if (e.name !== "AbortError") manual(); });
+  else manual();
 }
 
 function shareButtons(link) {
+  loadStory();
   const image = location.origin + "/story.png";
   const text = "Meni qanchalik yaxshi bilasan? 🤔";
   return [
     btn("📤 Do‘stlarga ulashish", () => tg.openTelegramLink(
       `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`), "green"),
-    btn("📱 Telegram story", () => tg.isVersionAtLeast("7.8")
+    btn("📱 Telegram story", () => tg.isVersionAtLeast("7.8") && ["android", "ios"].includes(tg.platform)
       ? tg.shareToStory(image, { text: `${text}\n${link}`, widget_link: { url: link, name: "Testni yechish" } })
-      : tg.showAlert("Telegram’ni yangilang")),
-    btn("📸 Instagram story", () => {
-      navigator.clipboard?.writeText(link).catch(() => {});
-      if (!tg.isVersionAtLeast("8.0")) return tg.openLink(image);
-      tg.showAlert("Havola nusxalanadi. Rasmni yuklab, Instagram’da story qiling va “Havola” stikeriga qo‘ying.",
-        () => tg.downloadFile({ url: image, file_name: "story.png" }));
-    })];
+      : tg.showAlert("Story faqat telefondagi yangi Telegram’da ishlaydi")),
+    btn("📸 Instagram story", () => instagramStory(link), "yellow")];
 }
 
+/* ===== NATIJALAR VA YECHISH ===== */
 function reviewView(items) {
   const out = el("div", { style: "display:grid;gap:10px" });
   const draw = ok => {
@@ -143,33 +418,37 @@ function reviewView(items) {
   draw(true);
   const count = ok => items.filter(x => x.ok === ok).length;
   return el("div", { style: "display:grid;gap:12px" },
-    el("div", { style: "display:flex;gap:10px" },
-      btn(`✅ To‘g‘ri (${count(true)})`, () => draw(true), "green"),
+    row(btn(`✅ To‘g‘ri (${count(true)})`, () => draw(true), "green"),
       btn(`❌ Xato (${count(false)})`, () => draw(false), "alt")), out);
 }
 
-const score = (p, review) => show(el("div", { className: "grow" }, cube(),
-    el("div", { className: "big", textContent: p + "%" }),
-    title(p >= 80 ? "🏆 Zo‘r do‘stsiz!" : p >= 50 ? "😊 Yomon emas" : "🙈 Ko‘proq gaplashish kerak")),
-  ...(review ? [reviewView(review)] : []), btn("✨ O‘z testimni tuzish", create));
+function score(p, review) {
+  show(el("div", { className: "grow" }, hero(p >= 80 ? "🏆" : p >= 50 ? "😎" : "🙈"),
+      el("div", { className: "big", textContent: p + "%" }),
+      title(p >= 80 ? "Zo‘r do‘stsiz!" : p >= 50 ? "Yomon emas" : "Ko‘proq gaplashish kerak")),
+    ...(review ? [reviewView(review)] : []), btn("✨ O‘z testimni tuzish", create));
+  if (p >= 50) confetti();
+}
 
 async function solve(id) {
   try {
     const quiz = await api("/api/quiz/" + id);
     if (quiz.own) return home();
     if (quiz.percent !== null) return score(quiz.percent);
-    const answers = [];
+    const answers = [], total = quiz.questions.length;
     const next = () => {
       const i = answers.length, x = quiz.questions[i];
-      show(el("div", { className: "grow" }, cube(),
-          el("p", { textContent: `${quiz.name} haqida: ${i + 1}/${quiz.questions.length}` }), title(x.q)),
-        ...x.options.map((o, k) => btn(o, async () => {
-          answers.push(k);
-          if (answers.length < quiz.questions.length) return next();
+      let locked = false;
+      active(-1);
+      show(sub(`${quiz.name} haqida: ${i + 1}/${total}`), bar(total, i, k => k < i), box(title(x.q)),
+        tiles(x.options, -1, async k => {
+          if (locked) return;
+          locked = true; buzz(); answers.push(k);
+          if (answers.length < total) return next();
           show(title("⏳ Hisoblanmoqda..."));
           try { const r = await api(`/api/quiz/${id}/answer`, { answers }); score(r.percent, r.review); }
           catch (e) { fail(e); home(); }
-        })));
+        }));
     };
     next();
   } catch (e) { fail(e); home(); }
@@ -192,6 +471,69 @@ async function results() {
 
 const id = new URLSearchParams(location.search).get("quiz");
 if (id) { active(0); solve(id); } else home();
+</script>
+<script>
+/* pastki qismdagi suzuvchi 3D shakllar (Three.js yuklanmasa ham ilova ishlayveradi) */
+function startScene() {
+  if (!window.THREE) return;
+  const canvas = document.getElementById("scene");
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 1, 100);
+  camera.position.z = 20;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8866cc, .85));
+  const sun = new THREE.DirectionalLight(0xffffff, .65); sun.position.set(4, 8, 10); scene.add(sun);
+
+  const heart = new THREE.Shape();
+  heart.moveTo(0, -1);
+  heart.bezierCurveTo(-1.7, .1, -1, 1.5, 0, .6);
+  heart.bezierCurveTo(1, 1.5, 1.7, .1, 0, -1);
+  const star = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? .45 : 1, a = i * Math.PI / 5 + Math.PI / 2;
+    star[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const solid = shape => new THREE.ExtrudeGeometry(shape,
+    { depth: .35, bevelThickness: .18, bevelSize: .12, bevelSegments: 4 }).center();
+  const shapes = [solid(heart), solid(star), new THREE.TorusGeometry(.7, .32, 18, 40),
+    new THREE.SphereGeometry(.75, 28, 28), new THREE.IcosahedronGeometry(.9, 0)];
+  const colors = [0xff4d7e, 0xffc43d, 0x06c9b0, 0x38bdf8, 0xa855f7];
+  const items = Array.from({ length: 10 }, (_, i) => {
+    const m = new THREE.Mesh(shapes[i % 5], new THREE.MeshPhongMaterial({ color: colors[(i * 2) % 5], shininess: 90 }));
+    m.userData = { x: (i + .5) / 10 * 2 - 1, y: Math.random() * 10 - 5, speed: .4 + Math.random() * .7, phase: Math.random() * 7 };
+    m.scale.setScalar(.6 + Math.random() * .45);
+    scene.add(m); return m;
+  });
+
+  let half = 5;
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    half = Math.tan(20 * Math.PI / 180) * 20 * camera.aspect;
+  }
+  addEventListener("resize", resize); resize();
+
+  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let last = 0;
+  function frame(ms) {
+    if (!still) requestAnimationFrame(frame);
+    if (ms - last < 32) return; // 30 kadr/s: batareya va tezlik uchun
+    last = ms;
+    const t = ms / 1000;
+    items.forEach(m => {
+      const u = m.userData;
+      m.position.set(u.x * half + Math.sin(t * u.speed + u.phase) * .5,
+        ((u.y + 7 + t * u.speed) % 14) - 7, Math.sin(u.phase) * 2);
+      m.rotation.set(Math.sin(t * u.speed + u.phase) * .6, t * u.speed + u.phase, Math.sin(t + u.phase) * .3);
+    });
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+}
+if (!matchMedia("(prefers-reduced-motion:reduce)").matches) addEventListener("load", () => setTimeout(() =>
+  document.body.append(Object.assign(document.createElement("script"),
+    { src: "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", onload: startScene })), 300));
 </script>
 </body>
 </html>
