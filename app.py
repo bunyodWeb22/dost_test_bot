@@ -1,4 +1,4 @@
-import asyncio, hashlib, hmac, json, os, sqlite3, time, uuid
+import asyncio, hashlib, hmac, json, logging, os, sqlite3, time, uuid
 from contextlib import asynccontextmanager
 from urllib.parse import parse_qsl
 
@@ -9,6 +9,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
 URL = os.environ["WEBAPP_URL"].rstrip("/")  # https manzil
 bot, dp = Bot(TOKEN), Dispatcher()
@@ -20,23 +21,22 @@ CREATE TABLE IF NOT EXISTS result(quiz TEXT, user INTEGER, name TEXT, percent IN
 """)
 
 
+try:
+    db.execute("ALTER TABLE result ADD COLUMN answers TEXT")
+except sqlite3.OperationalError:
+    pass  # ustun allaqachon bor
+
+
 @dp.message(CommandStart())
 async def start(message: Message, command: CommandObject):
     quiz_id = command.args or ""
     url = f"{URL}/?quiz={quiz_id}" if quiz_id.isalnum() else URL
     button = "🎯 Testni yechish 🚀" if quiz_id else "📝 Test tuzish ✨"
     kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text=button, style="success",
-                             web_app=WebAppInfo(url=url))]])
-    text = (
-        f"👋 <b>Salom!</b>\n\n"
-        "🤝 <b>Do‘stingiz sizni qanchalik biladi?</b>\n\n"
-        "📝 Savollar tuzing\n"
-        "📤 Do‘stlaringizga ulashing\n"
-        "📊 Natijani foizda ko‘ring\n"
-        "🏆 Eng yaqin do‘stingizni aniqlang\n\n"
-        "👇 <b>Boshlash uchun tugmani bosing</b>"
-    )
+        InlineKeyboardButton(text=button, style="success", web_app=WebAppInfo(url=url))]])
+    text = ("👋 <b>Salom!</b>\n\n🤝 <b>Do‘stingiz sizni qanchalik biladi?</b>\n\n"
+            "📝 Savollar tuzing\n📤 Do‘stlaringizga ulashing\n📊 Natijani foizda ko‘ring\n"
+            "🏆 Eng yaqin do‘stingizni aniqlang\n\n👇 <b>Boshlash uchun tugmani bosing</b>")
     await message.answer(text, parse_mode="HTML", reply_markup=kb)
 
 
@@ -90,6 +90,17 @@ def index():
     return FileResponse("webapp/index.html")
 
 
+@app.get("/story.png")
+def story():
+    return FileResponse("webapp/story.png")
+
+
+def review(questions, answers, show_correct):
+    return [{"q": x["q"], "chosen": x["options"][a], "ok": a == x["correct"],
+             "correct": x["options"][x["correct"]] if show_correct else None}
+            for x, a in zip(questions, answers)]
+
+
 @app.post("/api/quiz")
 async def create(quiz: Quiz, user=Depends(current_user)):
     if any(x.correct >= len(x.options) for x in quiz.questions):
@@ -119,11 +130,13 @@ async def answer(quiz_id: str, body: Answers, user=Depends(current_user)):
         raise HTTPException(400, "O‘z testingizni yecha olmaysiz")
     if len(body.answers) != len(questions):
         raise HTTPException(422, "Hamma savolga javob bering")
+    if any(not 0 <= a < len(x["options"]) for a, x in zip(body.answers, questions)):
+        raise HTTPException(422, "Javob noto‘g‘ri")
     right = sum(a == x["correct"] for a, x in zip(body.answers, questions))
     percent = round(right * 100 / len(questions))
     try:
-        db.execute("INSERT INTO result VALUES(?,?,?,?)",
-                   (quiz_id, user["id"], user["first_name"], percent))
+        db.execute("INSERT INTO result(quiz,user,name,percent,answers) VALUES(?,?,?,?,?)",
+                   (quiz_id, user["id"], user["first_name"], percent, json.dumps(body.answers)))
         db.commit()
     except sqlite3.IntegrityError:
         raise HTTPException(400, "Siz bu testni yechgansiz")
@@ -131,11 +144,16 @@ async def answer(quiz_id: str, body: Answers, user=Depends(current_user)):
         await bot.send_message(owner, f"{user['first_name']} sizni {percent}% biladi")
     except Exception:
         pass
-    return {"percent": percent}
+    return {"percent": percent, "review": review(questions, body.answers, False)}
 
 
 @app.get("/api/results")
-def results(user=Depends(current_user)):
-    rows = db.execute("""SELECT result.name, percent FROM result JOIN quiz ON quiz.id=result.quiz
-                         WHERE owner=? ORDER BY percent DESC""", (user["id"],)).fetchall()
-    return [{"name": n, "percent": p} for n, p in rows]
+async def results(user=Depends(current_user)):
+    rows = db.execute("""SELECT result.name, percent, answers, quiz.data FROM result
+        JOIN quiz ON quiz.id=result.quiz WHERE owner=? ORDER BY percent DESC""",
+        (user["id"],)).fetchall()
+    last = db.execute("SELECT id FROM quiz WHERE owner=? ORDER BY rowid DESC", (user["id"],)).fetchone()
+    link = f"https://t.me/{(await bot.me()).username}?start={last[0]}" if last else None
+    return {"link": link, "friends": [
+        {"name": n, "percent": p, "review": review(json.loads(d), json.loads(a or "[]"), True)}
+        for n, p, a, d in rows]}
