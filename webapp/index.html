@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Do‘st testi</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#0b1b2b;color:#fff;font-family:system-ui,sans-serif}
+.box{background:#13273d;border:1px solid #27415e;border-radius:14px;padding:14px;margin-bottom:12px}
+input[type=text]{width:100%;padding:11px;margin:4px 0;border-radius:9px;border:1px solid #27415e;background:#0b1b2b;color:#fff;font-size:16px}
+label{display:flex;gap:8px;align-items:center}
+button{width:100%;padding:13px;margin:5px 0;border:0;border-radius:11px;background:#2563eb;color:#fff;font-size:16px;font-weight:600}
+button.alt{background:#27415e}
+.big{font-size:64px;font-weight:800;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const tg = window.Telegram.WebApp; tg.ready(); tg.expand();
+const app = document.getElementById("app");
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids); return e;
+}
+const btn = (text, onclick, className = "") => el("button", { textContent: text, onclick, className });
+const show = (...kids) => app.replaceChildren(...kids);
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", "X-Init-Data": tg.initData },
+    body: body && JSON.stringify(body),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Maydonlarni tekshiring");
+  return data;
+}
+const fail = e => tg.showAlert(e.message);
+
+function home() {
+  show(el("h2", { textContent: "Do‘stingiz sizni qanchalik biladi?" }),
+    btn("Test tuzish", create), btn("Do‘stlar natijalari", results, "alt"));
+}
+
+function create() {
+  const list = el("div");
+  let n = 0;
+  function add() {
+    if (list.children.length >= 20) return;
+    const name = "c" + n++;
+    const box = el("div", { className: "box" },
+      el("input", { type: "text", className: "q", placeholder: "Savol (masalan: Sevimli taomim?)", maxLength: 200 }));
+    for (let i = 0; i < 4; i++)
+      box.append(el("label", {},
+        el("input", { type: "radio", name, checked: i === 0 }),
+        el("input", { type: "text", className: "o", placeholder: "Variant " + (i + 1) })));
+    list.append(box);
+  }
+  async function save() {
+    const questions = [...list.children].map(box => {
+      const all = [...box.querySelectorAll("label")].map(l => ({
+        text: l.querySelector(".o").value.trim(), ok: l.querySelector("[type=radio]").checked }));
+      const filled = all.filter(o => o.text);
+      return { q: box.querySelector(".q").value.trim(), options: filled.map(o => o.text),
+               correct: filled.findIndex(o => o.ok) };
+    });
+    if (questions.some(x => !x.q || x.options.length < 2 || x.correct < 0))
+      return tg.showAlert("Har savolga matn, kamida 2 ta variant va to‘g‘ri javob kerak");
+    try { share((await api("/api/quiz", { questions })).link); } catch (e) { fail(e); }
+  }
+  add();
+  show(el("p", { textContent: "To‘g‘ri javob yonidagi doirani belgilang." }), list,
+    btn("+ Savol qo‘shish", add, "alt"), btn("Saqlash", save), btn("Orqaga", home, "alt"));
+}
+
+function share(link) {
+  show(el("h2", { textContent: "Test tayyor" }), el("div", { className: "box", textContent: link }),
+    btn("Do‘stlarga ulashish", () => tg.openTelegramLink(
+      "https://t.me/share/url?url=" + encodeURIComponent(link) +
+      "&text=" + encodeURIComponent("Meni qanchalik yaxshi bilasan?"))),
+    btn("Bosh sahifa", home, "alt"));
+}
+
+const score = p => show(el("div", { className: "big", textContent: p + "%" }),
+  el("h3", { textContent: p >= 80 ? "Zo‘r do‘stsiz!" : p >= 50 ? "Yomon emas" : "Ko‘proq gaplashish kerak" }),
+  btn("O‘z testimni tuzish", create));
+
+async function solve(id) {
+  try {
+    const quiz = await api("/api/quiz/" + id);
+    if (quiz.own) return home();
+    if (quiz.percent !== null) return score(quiz.percent);
+    const answers = [];
+    const next = () => {
+      const i = answers.length, x = quiz.questions[i];
+      show(el("p", { textContent: `${quiz.name} haqida: ${i + 1}/${quiz.questions.length}` }),
+        el("h2", { textContent: x.q }),
+        ...x.options.map((o, k) => btn(o, async () => {
+          answers.push(k);
+          if (answers.length < quiz.questions.length) return next();
+          show(el("p", { textContent: "Hisoblanmoqda..." }));
+          try { score((await api(`/api/quiz/${id}/answer`, { answers })).percent); } catch (e) { fail(e); }
+        })));
+    };
+    next();
+  } catch (e) { fail(e); home(); }
+}
+
+async function results() {
+  try {
+    const rows = await api("/api/results");
+    show(el("h2", { textContent: "Natijalar" }),
+      ...(rows.length ? rows.map(r => el("div", { className: "box", textContent: `${r.name}: ${r.percent}%` }))
+                      : [el("p", { textContent: "Hali hech kim yechmagan. Testingizni ulashing." })]),
+      btn("Orqaga", home, "alt"));
+  } catch (e) { fail(e); }
+}
+
+const id = new URLSearchParams(location.search).get("quiz");
+id ? solve(id) : home();
+</script>
+</body>
+</html>
