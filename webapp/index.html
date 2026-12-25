@@ -97,13 +97,18 @@ input:focus{border-color:var(--sky)}
 .dark .ring{background:conic-gradient(var(--coral) calc(var(--p)*1%),#ffffff1f 0)}
 #snow{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
 body.grab,body.grab *{cursor:pointer!important}
-.ny{position:relative;width:100%;flex:none;border-radius:26px;padding:26px 12px 14px;background:linear-gradient(135deg,#c81e4a,#7b1fa2);color:#fff;text-align:center;box-shadow:0 10px 26px #7b1fa255}
+.grow{justify-content:safe center}
+.ny{position:relative;width:100%;flex:none;border-radius:32px;padding:54px 12px 16px;background:linear-gradient(135deg,#c81e4a,#7b1fa2);color:#fff;text-align:center;box-shadow:0 10px 26px #7b1fa255}
 .ny b{display:block;font-size:30px;font-weight:900;text-shadow:0 0 14px #ffd451}
-.ny span{font-weight:700}
-.lights{position:absolute;left:12px;right:12px;top:0;display:flex;justify-content:space-between;border-top:2px solid #14532d}
-.lights i{width:10px;height:15px;border-radius:50% 50% 60% 60%;background:var(--c);color:var(--c);animation:blink 1.2s ease-in-out infinite alternate}
-.lights i:nth-child(4n+1){--c:#ffd451}.lights i:nth-child(4n+2){--c:#4ade80;animation-delay:.3s}.lights i:nth-child(4n+3){--c:#38bdf8;animation-delay:.6s}.lights i:nth-child(4n){--c:#ff6b81;animation-delay:.9s}
-@keyframes blink{from{opacity:.3;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
+.ny .santa{width:64px;height:64px;display:block;margin:0 auto 4px}
+.lights{position:absolute;left:22px;right:22px;top:8px;display:flex;justify-content:space-between}
+.lights::before{content:"";position:absolute;left:0;right:0;top:-2px;height:10px;border-top:3px solid #166534;border-radius:50%}
+.lights span{position:relative;display:flex;align-items:flex-start;gap:1px;padding-top:4px}
+.lights i{width:9px;height:14px;border-radius:50% 50% 60% 60%;background:var(--c);color:var(--c);animation:blink 1s ease-in-out infinite alternate}
+.lights i:nth-child(1){--c:#ffd451;transform:rotate(18deg)}
+.lights i:nth-child(2){--c:#4ade80;margin-top:8px;animation-delay:.33s}
+.lights i:nth-child(3){--c:#38bdf8;transform:rotate(-18deg);animation-delay:.66s}
+@keyframes blink{from{opacity:.4;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
 #scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 </style>
 </head>
@@ -359,10 +364,19 @@ const nav = document.querySelector("nav");
 tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { buzz(); fn(); } }, el("b", { textContent: icon }), name)));
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));
 
-const newYear = () => el("div", { className: "ny" },
-  el("div", { className: "lights" }, ...Array.from({ length: 13 }, () => el("i"))),
-  el("b", { textContent: "🎄 Happy New Year 🎅" }),
-  el("span", { textContent: "Yangi yil muborak! 2027" }));
+const SANTA = `<svg class="santa" viewBox="0 0 64 64" aria-hidden="true">
+<circle cx="32" cy="35" r="15" fill="#ffd2b0"/>
+<path d="M15 36c0 17 8 25 17 25s17-8 17-25c-5 7-10 3-17 3s-12 4-17-3z" fill="#fff"/>
+<path d="M15 28C17 10 29 3 40 7c8 3 12 10 13 20l-6-6v7z" fill="#ef233c"/>
+<rect x="13" y="24" width="38" height="9" rx="4.5" fill="#fff"/><circle cx="53" cy="29" r="6" fill="#fff"/>
+<circle cx="26" cy="38" r="2.2" fill="#14213d"/><circle cx="38" cy="38" r="2.2" fill="#14213d"/>
+<circle cx="32" cy="43" r="4" fill="#f4978e"/><path d="M32 47q-6 5-12 0 6-5 12 0 6-5 12 0-6 5-12 0z" fill="#e8eefc"/></svg>`;
+function newYear() {
+  const lights = el("div", { className: "lights" }, ...Array.from({ length: 6 }, () => el("span", {}, el("i"), el("i"), el("i"))));
+  const icon = el("div");
+  icon.innerHTML = SANTA;
+  return el("div", { className: "ny" }, lights, icon, el("b", { textContent: "Happy New Year" }));
+}
 
 function home() {
   active(0);
@@ -493,13 +507,13 @@ async function publish() {
 /* story rasmi oldindan yuklanadi, tugma bosilganda kutilmaydi */
 let storyFile;
 function loadStory() {
-  if (!storyFile) fetch("/story.png?v=2").then(r => r.blob())
+  if (!storyFile) fetch("/story.png?v=3").then(r => r.blob())
     .then(b => storyFile = new File([b], "story.png", { type: "image/png" })).catch(() => {});
 }
 
 function instagramStory(link) {
   navigator.clipboard?.writeText(link).catch(() => {});
-  const image = location.origin + "/story.png?v=2";
+  const image = location.origin + "/story.png?v=3";
   const manual = () => tg.showAlert("Havola nusxalandi. Rasmni saqlang, Instagram’da story’ga qo‘ying va “Havola” stikeriga joylang.", () => {
     if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: image, file_name: "story.png" }, ok => { if (ok) tg.openLink("https://www.instagram.com/"); });
     else tg.openLink(image);
@@ -511,7 +525,7 @@ function instagramStory(link) {
 
 function shareButtons(link) {
   loadStory();
-  const image = location.origin + "/story.png?v=2";
+  const image = location.origin + "/story.png?v=3";
   const text = "Meni qanchalik yaxshi bilasan? 🤔";
   return [
     btn("📤 Do‘stlarga ulashish", () => tg.openTelegramLink(
@@ -641,7 +655,7 @@ if (id) { active(0); solve(id); } else home();
 /* ===== QOR: yog‘adi, pastki menyu ustida yig‘iladi, ushlab o‘ynasa bo‘ladi ===== */
 (() => {
   const cv = document.getElementById("snow"), g = cv.getContext("2d"), menu = document.querySelector("nav");
-  const N = 48, MAX = 34, heap = new Array(N).fill(14);
+  const N = 48, MAX = 14, heap = new Array(N).fill(7);
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   let W, H, box, ball = null, held = false, px = 0, py = 0, vx = 0, vy = 0;
   function resize() {
@@ -651,7 +665,7 @@ if (id) { active(0); solve(id); } else home();
   }
   addEventListener("resize", resize);
   const flakes = Array.from({ length: still ? 0 : 70 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
-  const column = x => Math.floor((x - box.left - 16) / (box.width - 32) * N);
+  const column = x => Math.floor((x - box.left - 28) / (box.width - 56) * N);
   const base = () => box.top + 5;
   function add(x, amount, spread) {
     const c = column(x);
@@ -660,14 +674,14 @@ if (id) { active(0); solve(id); } else home();
       if (k >= 0 && k < N) heap[k] = Math.max(0, Math.min(MAX, heap[k] + amount * (1 - Math.abs(i) / (spread + 1))));
     }
   }
-  const onSnow = (x, y) => { const c = column(x); return c >= 0 && c < N && heap[c] > 3 && y <= base() + 4 && y >= base() - heap[c] - 8; };
+  const onSnow = (x, y) => { const c = column(x); return c >= 0 && c < N && heap[c] > 2 && y <= base() + 4 && y >= base() - heap[c] - 8; };
   function scoop() { const c = column(px); if (c >= 0 && c < N && heap[c] > 1 && ball.r < 26) { add(px, -3, 2); ball.r += .8; } }
 
   addEventListener("pointerdown", e => {
     if (!onSnow(e.clientX, e.clientY)) return;
     e.preventDefault(); e.stopPropagation();
     held = true; px = e.clientX; py = e.clientY; vx = 0; vy = -6;
-    ball = { x: px, y: py, r: 11 }; add(px, -6, 3); buzz();
+    ball = { x: px, y: py, r: 11 }; add(px, -4, 3); buzz();
   }, true);
   addEventListener("pointermove", e => {
     document.body.classList.toggle("grab", held || onSnow(e.clientX, e.clientY));
@@ -694,21 +708,21 @@ if (id) { active(0); solve(id); } else home();
       g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
     }
     // qor uyumi
-    const step = (box.width - 32) / N, left = box.left + 16;
-    g.beginPath(); g.moveTo(left - 6, base());
+    const step = (box.width - 56) / N, left = box.left + 28;
+    g.beginPath(); g.moveTo(left, base());
     for (let i = 0; i < N; i++) {
       const soft = ((heap[i - 1] ?? 0) + heap[i] * 2 + (heap[i + 1] ?? 0)) / 4;
-      g.lineTo(left + (i + .5) * step, base() - soft);
+      const edge = Math.min(1, Math.sin(Math.min(i + .5, N - i - .5, 8) / 8 * Math.PI / 2));
+      g.lineTo(left + (i + .5) * step, base() - soft * edge);
     }
-    g.lineTo(left + N * step + 6, base()); g.quadraticCurveTo(box.left + box.width / 2, base() + 7, left - 6, base()); g.fill();
+    g.lineTo(left + N * step, base()); g.quadraticCurveTo(box.left + box.width / 2, base() + 6, left, base()); g.fill();
     // qor to‘pi
     if (ball) {
       if (held) { ball.x = px; ball.y = py - ball.r; }
       else {
         vy += .6; ball.x += vx; ball.y += vy;
         if (ball.x < ball.r || ball.x > W - ball.r) { vx *= -.7; ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x)); }
-        const c = column(ball.x), floor = c >= 0 && c < N ? base() - heap[c] : H + 50;
-        if (vy > 0 && ball.y + ball.r >= floor) { add(ball.x, ball.r * .7, 4); ball = null; }
+        if (ball.y - ball.r > H) ball = null;
       }
     }
     if (ball) {
