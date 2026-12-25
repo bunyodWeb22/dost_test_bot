@@ -99,6 +99,11 @@ def index():
     return FileResponse("webapp/index.html")
 
 
+@app.get("/santa.glb")
+def santa():
+    return FileResponse("webapp/santa.glb", media_type="model/gltf-binary")
+
+
 @app.get("/story.png")
 def story():
     return FileResponse("webapp/story.png")
