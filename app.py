@@ -1,4 +1,4 @@
-import asyncio, hashlib, hmac, json, logging, os, sqlite3, time, uuid
+import asyncio, hashlib, hmac, json, logging, os, time, uuid
 from contextlib import asynccontextmanager
 from urllib.parse import parse_qsl
 
@@ -10,24 +10,13 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from db import one, run
 from notify import send_result
 
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
 URL = os.environ["WEBAPP_URL"].rstrip("/")  # https manzil
 bot, dp = Bot(TOKEN), Dispatcher()
-db = sqlite3.connect("quiz.db", check_same_thread=False)
-db.executescript("""
-CREATE TABLE IF NOT EXISTS quiz(id TEXT PRIMARY KEY, owner INTEGER, name TEXT, data TEXT);
-CREATE TABLE IF NOT EXISTS result(quiz TEXT, user INTEGER, name TEXT, percent INTEGER,
-  PRIMARY KEY(quiz, user));
-""")
-
-
-try:
-    db.execute("ALTER TABLE result ADD COLUMN answers TEXT")
-except sqlite3.OperationalError:
-    pass  # ustun allaqachon bor
 
 
 @dp.message(CommandStart())
@@ -88,7 +77,7 @@ class Answers(BaseModel):
 
 
 def load(quiz_id):
-    row = db.execute("SELECT owner, name, data FROM quiz WHERE id=?", (quiz_id,)).fetchone()
+    row = one("SELECT owner, name, data FROM quiz WHERE id=?", (quiz_id,))
     if not row:
         raise HTTPException(404, "Test topilmadi")
     return row[0], row[1], json.loads(row[2])
@@ -120,9 +109,8 @@ async def create(quiz: Quiz, user=Depends(current_user)):
     if any(x.correct >= len(x.options) for x in quiz.questions):
         raise HTTPException(422, "To‘g‘ri javob noto‘g‘ri tanlangan")
     quiz_id = uuid.uuid4().hex[:10]
-    db.execute("INSERT INTO quiz VALUES(?,?,?,?)", (quiz_id, user["id"], user["first_name"],
-               json.dumps([x.model_dump() for x in quiz.questions])))
-    db.commit()
+    run("INSERT INTO quiz(id,owner,name,data,created) VALUES(?,?,?,?,?)", (quiz_id, user["id"],
+        user["first_name"], json.dumps([x.model_dump() for x in quiz.questions]), time.time()))
     me = await bot.me()
     return {"link": f"https://t.me/{me.username}?start={quiz_id}"}
 
@@ -130,8 +118,7 @@ async def create(quiz: Quiz, user=Depends(current_user)):
 @app.get("/api/quiz/{quiz_id}")
 def get_quiz(quiz_id: str, user=Depends(current_user)):
     owner, name, questions = load(quiz_id)
-    done = db.execute("SELECT percent FROM result WHERE quiz=? AND user=?",
-                      (quiz_id, user["id"])).fetchone()
+    done = one('SELECT percent FROM result WHERE quiz=? AND "user"=?', (quiz_id, user["id"]))
     return {"name": name, "own": owner == user["id"], "percent": done and done[0],
             # to‘g‘ri javoblar do‘stga yuborilmaydi
             "questions": [{"q": x["q"], "options": x["options"]} for x in questions]}
@@ -148,15 +135,13 @@ async def answer(quiz_id: str, body: Answers, user=Depends(current_user)):
         raise HTTPException(422, "Javob noto‘g‘ri")
     right = sum(a == x["correct"] for a, x in zip(body.answers, questions))
     percent = round(right * 100 / len(questions))
-    try:
-        db.execute("INSERT INTO result(quiz,user,name,percent,answers) VALUES(?,?,?,?,?)",
-                   (quiz_id, user["id"], user["first_name"], percent, json.dumps(body.answers)))
-        db.commit()
-    except sqlite3.IntegrityError:
+    saved = run('INSERT INTO result(quiz,"user",name,percent,answers) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',
+                (quiz_id, user["id"], user["first_name"], percent, json.dumps(body.answers)))[1]
+    if not saved:
         raise HTTPException(400, "Siz bu testni yechgansiz")
     try:
-        total, better = db.execute("SELECT COUNT(*), SUM(percent > ?) FROM result WHERE quiz=?",
-                                   (percent, quiz_id)).fetchone()
+        total, better = one("SELECT COUNT(*), SUM(CASE WHEN percent > ? THEN 1 ELSE 0 END) "
+                            "FROM result WHERE quiz=?", (percent, quiz_id))
         await send_result(bot, owner, user["first_name"], percent, quiz_id, total, better + 1, URL)
     except Exception:
         logging.exception("Bildirishnoma yuborilmadi")
@@ -165,10 +150,10 @@ async def answer(quiz_id: str, body: Answers, user=Depends(current_user)):
 
 @app.get("/api/results")
 async def results(user=Depends(current_user)):
-    rows = db.execute("""SELECT result.name, percent, answers, quiz.data FROM result
+    rows = run("""SELECT result.name, percent, answers, quiz.data FROM result
         JOIN quiz ON quiz.id=result.quiz WHERE owner=? ORDER BY percent DESC""",
-        (user["id"],)).fetchall()
-    last = db.execute("SELECT id FROM quiz WHERE owner=? ORDER BY rowid DESC", (user["id"],)).fetchone()
+        (user["id"],))[0]
+    last = one("SELECT id FROM quiz WHERE owner=? ORDER BY created DESC LIMIT 1", (user["id"],))
     link = f"https://t.me/{(await bot.me()).username}?start={last[0]}" if last else None
     return {"link": link, "friends": [
         {"name": n, "percent": p, "review": review(json.loads(d), json.loads(a or "[]"), True)}

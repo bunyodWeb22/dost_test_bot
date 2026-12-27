@@ -2,3 +2,5 @@ aiogram>=3.25,<4
 fastapi
 uvicorn
 pillow
+psycopg[binary]
+psycopg-pool

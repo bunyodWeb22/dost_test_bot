@@ -110,6 +110,23 @@ body.grab,body.grab *{cursor:pointer!important}
 .santa3d canvas{width:170px;height:170px}
 @keyframes blink{from{opacity:.4;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
 #scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
+/* ===== YANGI DIZAYN: tungi ko'k-binafsha, shisha kartalar, neon ===== */
+.dark body{background:radial-gradient(circle at 20% 0,#3b2a8c 0,transparent 55%),radial-gradient(circle at 90% 70%,#6d1f8f 0,transparent 50%),#0b1033}
+.dark{--card:#ffffff17}
+.dark header span,.dark .box,.dark nav{border:1px solid #ffffff2e;box-shadow:0 8px 28px #0006,inset 0 1px 0 #ffffff26}
+.dark nav{background:#1a1750cc}
+.dark .btn{border:1px solid #ffffff40;box-shadow:0 0 18px #ff4d9d80,inset 0 1px 0 #ffffff59;transition:transform .12s,box-shadow .12s}
+.dark .green{box-shadow:0 0 18px #2dd4bf80,inset 0 1px 0 #ffffff59}
+.dark .yellow{box-shadow:0 0 18px #ffc43d80,inset 0 1px 0 #ffffff59}
+.dark .alt{background:#ffffff1a;box-shadow:0 0 18px #7c8cff59,inset 0 1px 0 #ffffff40}
+.dark .btn:active{transform:perspective(300px) rotateX(14deg) scale(.97)}
+.dark .ny{background:none;box-shadow:none;padding-bottom:0}
+.santa3d,.santa3d canvas{width:240px;height:240px}
+#app>*{animation:enter .3s ease-out backwards}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lite .lights i,.lite nav .on,.lite nav .on b,.lite .hero{animation:none}
+@media (max-height:700px){.santa3d,.santa3d canvas{width:180px;height:180px}}
 </style>
 </head>
 <body>
@@ -123,11 +140,14 @@ body.grab,body.grab *{cursor:pointer!important}
 const tg = window.Telegram.WebApp; tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
 if (["android", "ios"].includes(tg.platform) && tg.isVersionAtLeast("8.0")) tg.requestFullscreen();
 function theme() {
-  const dark = tg.colorScheme === "dark", bg = dark ? "#0f1a33" : "#cfe4ff";
-  document.documentElement.classList.toggle("dark", dark);
+  const bg = "#0b1033";
+  document.documentElement.classList.add("dark");
   tg.setHeaderColor?.(bg); tg.setBackgroundColor?.(bg);
 }
-theme(); tg.onEvent?.("themeChanged", theme);
+theme();
+/* kuchsiz qurilmada yengil rejim */
+const LITE = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4 || /; LOW\)/.test(navigator.userAgent);
+if (LITE) document.documentElement.classList.add("lite");
 
 /* ===== OVOZ (fayl kerak emas, brauzerning o‘zi chaladi) ===== */
 let muted = false, audio;
@@ -380,7 +400,7 @@ async function loadSanta() {
     if (!window.THREE) await script("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
     await script("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js");
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(170, 170);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.5)); renderer.setSize(240, 240, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
     camera.position.set(0, .4, 9); camera.lookAt(0, 0, 0);
@@ -389,9 +409,11 @@ async function loadSanta() {
     new THREE.GLTFLoader().load("santa.glb", gltf => {
       const santa = gltf.scene; scene.add(santa); santaBox.replaceChildren(renderer.domElement);
       const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+      let last = 0;
       const frame = ms => {
         requestAnimationFrame(frame);
-        if (!santaBox.isConnected) return;
+        if (!santaBox.isConnected || ms - last < 32) return;
+        last = ms;
         const t = still ? 0 : ms / 1000;
         santa.rotation.y = Math.sin(t * 1.2) * .6; santa.position.y = Math.abs(Math.sin(t * 2.4)) * .1;
         renderer.render(scene, camera);
@@ -701,7 +723,7 @@ else home();
     box = menu.getBoundingClientRect();
   }
   addEventListener("resize", resize);
-  const flakes = Array.from({ length: still ? 0 : 70 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
+  const flakes = Array.from({ length: still ? 0 : LITE ? 25 : 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
   const column = x => Math.floor((x - box.left - 28) / (box.width - 56) * N);
   const base = () => box.top + 5;
   function add(x, amount, spread) {
@@ -797,9 +819,16 @@ function startScene() {
     { depth: .35, bevelThickness: .18, bevelSize: .12, bevelSegments: 4 }).center();
   const shapes = [solid(heart), solid(star), new THREE.TorusGeometry(.7, .32, 18, 40),
     new THREE.SphereGeometry(.75, 28, 28), new THREE.IcosahedronGeometry(.9, 0)];
+  const gift = color => {
+    const box = new THREE.Group(), gold = new THREE.MeshPhongMaterial({ color: 0xffd451, shininess: 90 });
+    box.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshPhongMaterial({ color })),
+      new THREE.Mesh(new THREE.BoxGeometry(.26, 1.24, 1.24), gold), new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.24, .26), gold));
+    return box;
+  };
   const colors = [0xff4d7e, 0xffc43d, 0x06c9b0, 0x38bdf8, 0xa855f7];
   const items = Array.from({ length: 10 }, (_, i) => {
-    const m = new THREE.Mesh(shapes[i % 5], new THREE.MeshPhongMaterial({ color: colors[(i * 2) % 5], shininess: 90 }));
+    const color = colors[(i * 2) % 5];
+    const m = i % 2 ? gift(color) : new THREE.Mesh(shapes[i % 5], new THREE.MeshPhongMaterial({ color, shininess: 90 }));
     m.userData = { x: (i + .5) / 10 * 2 - 1, y: Math.random() * 10 - 5, speed: .4 + Math.random() * .7, phase: Math.random() * 7 };
     m.scale.setScalar(.6 + Math.random() * .45);
     scene.add(m); return m;
@@ -830,7 +859,7 @@ function startScene() {
   }
   requestAnimationFrame(frame);
 }
-if (!matchMedia("(prefers-reduced-motion:reduce)").matches) addEventListener("load", () => setTimeout(() =>
+if (!LITE && !matchMedia("(prefers-reduced-motion:reduce)").matches) addEventListener("load", () => setTimeout(() =>
   document.body.append(Object.assign(document.createElement("script"),
     { src: "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", onload: startScene })), 300));
 </script>
