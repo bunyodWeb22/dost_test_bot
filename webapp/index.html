@@ -151,12 +151,16 @@ main{overscroll-behavior:contain}
 .credit{font-size:10px;opacity:.55;text-align:center}
 @keyframes blink{from{opacity:.35}to{opacity:1}}
 .lights i{box-shadow:0 0 8px 2px currentColor}
+#back{position:fixed;left:12px;z-index:4;top:calc(12px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));width:36px;height:36px;border:1px solid #ffffff2e;border-radius:50%;background:var(--card);display:grid;place-items:center}
+#back[hidden]{display:none}
+#back svg{width:20px;height:20px}
 </style>
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <button id="snd" aria-label="Ovozni yoqish yoki o‘chirish"></button>
 <div id="topbar" aria-hidden="true"></div>
+<button id="back" hidden aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
 <header><span>🤝 Bilasanmi?</span></header>
 <main><div id="app"></div></main>
 <nav></nav>
@@ -355,7 +359,11 @@ const row = (...kids) => el("div", { className: "row" }, ...kids);
 const title = t => el("h2", { textContent: t });
 const sub = t => el("p", { className: "sub", textContent: t });
 const hero = e => el("div", { className: "hero", textContent: e });
-const show = (...kids) => { app.replaceChildren(...kids); scroller.scrollTop = 0; topbar.classList.remove("on"); };
+const backBtn = document.getElementById("back");
+let goBack = null, screenNo = 0; // screenNo: kechikkan javob boshqa sahifani bosib ketmasin
+const setBack = fn => { goBack = fn; backBtn.hidden = !fn; };
+backBtn.onclick = () => { if (goBack) { buzz(); goBack(); } };
+const show = (...kids) => { screenNo++; setBack(() => home()); app.replaceChildren(...kids); scroller.scrollTop = 0; topbar.classList.remove("on"); };
 const buzz = () => tg.HapticFeedback?.selectionChanged?.();
 const bar = (n, now, done) => {
   const list = Array.from({ length: n }, (_, k) => k);
@@ -498,7 +506,9 @@ async function getViewer() {
 async function profile(data) {
   active(3);
   let me = data;
+  const at = screenNo;
   if (!me) try { me = await api("/api/me"); } catch (e) { return fail(e); }
+  if (at !== screenNo) return;
   const stage = el("div", { className: "stage" }, sub("Avatar yuklanmoqda…")), items = el("div", { className: "topics" });
   const act = async path => {
     try {
@@ -548,12 +558,15 @@ async function profile(data) {
 }
 async function rating(period) {
   let r;
+  const at = screenNo;
   try { r = await api("/api/rating/" + period); } catch (e) { return fail(e); }
+  if (at !== screenNo) return;
   show(title("🏆 Top 10"), el("div", { className: "row" },
       btn("Bugun", () => rating("day"), period === "day" ? "green" : "alt"), btn("Hafta", () => rating("week"), period === "week" ? "green" : "alt")),
     ...(r.top.length ? r.top.map((p, i) => el("div", { className: "box" + (p.me ? " ok" : "") },
       el("b", { textContent: `${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${p.name} — ${p.score} ball` }))) : [sub("Hali hech kim o‘ynamagan")]),
     btn("⬅️ Profil", () => profile(), "alt"));
+  setBack(() => profile());
 }
 
 const tabs = [["🏠","Bosh sahifa",home], ["📝","Test tuzish",create], ["📊","Natijalar",results], ["👤","Profil",() => profile()]];
@@ -629,7 +642,9 @@ function trivia() {
 }
 async function playTrivia(cat) {
   let round;
+  const at = screenNo;
   try { round = await api("/api/trivia/" + cat, {}); } catch (e) { return fail(e); }
+  if (at !== screenNo) return;
   const answers = [], total = round.questions.length;
   const step = () => {
     const i = answers.length, x = round.questions[i];
@@ -645,6 +660,7 @@ async function playTrivia(cat) {
     tiles.append(...x.options.map((o, k) => el("button", { className: "tile", textContent: o, onclick: () => { chirp(); pick(k); } })));
     show(sub(`Savol ${i + 1}/${total}`), el("div", { className: "line timer" }, fill), el("p", { className: "sub" }, "⏱ ", left),
       el("div", { className: "box" }, title(x.q)), tiles);
+    setBack(trivia);
     const tick = () => {
       if (!tiles.isConnected) return clearInterval(timer); // boshqa sahifaga o‘tildi
       const ms = Math.max(0, end - Date.now());
@@ -655,13 +671,16 @@ async function playTrivia(cat) {
   };
   const finish = async () => {
     let r;
+    const at = screenNo;
     try { r = await api(`/api/trivia/${round.id}/finish`, { answers }); } catch (e) { fail(e); return trivia(); }
+    if (at !== screenNo) return;
     const p = Math.round(r.score / r.total * 100);
     show(el("div", { className: "grow" }, ring(p), title(`${r.score}/${r.total} to‘g‘ri javob`),
         sub(r.coins ? `+${r.coins} 🪙` : r.score ? "Bugungi coin limiti to‘ldi, ertaga yana!" : "")),
       ...r.review.map(a => el("div", { className: "box " + (a.ok ? "ok" : "no") },
         el("b", { textContent: a.q }), el("p", { textContent: (a.ok ? "✅ " : "❌ To‘g‘risi: ") + a.correct }))),
       btn("🔁 Yana o‘ynash", () => playTrivia(cat)), btn("📚 Bo‘limlar", trivia, "alt"));
+    setBack(trivia);
     if (p >= 50) { confetti(); applause(); }
   };
   step();
@@ -691,6 +710,7 @@ function room(first) {
   const root = el("div", { className: "room" }), fill = el("i");
   let key, errors = 0;
   show(root);
+  setBack(roomMenu);
   const alive = () => run === roomRun && root.isConnected;
   const send = async (p, body) => { try { const s = await api(path + p, body); if (alive()) draw(s); } catch (e) { fail(e); } };
   const invite = async () => {
@@ -739,6 +759,7 @@ function home() {
     btn("📊 Do‘stlar natijalari", results, "alt"),
     el("p", { className: "credit", textContent: "Archa modeli: WillowBoxArt, CC BY 4.0 (Sketchfab)" }),
     el("div", { style: "height:40px;flex:none" }));
+  setBack(null);
   startTree();
 }
 
@@ -797,6 +818,7 @@ function step(i) {
       }, "alt")),
     Object.assign(btn(i === draft.length - 1 ? "Tayyor ✅" : "Keyingi ➡️", () => go(i + 1), "green"), { disabled: !ready(x) }),
     row(btn("⬅️ Orqaga", () => i ? step(i - 1) : home(), "alt"), btn("📋 Ro‘yxat", overview, "alt")));
+  setBack(() => i ? step(i - 1) : home());
 }
 
 function edit(i, isNew) {
@@ -816,6 +838,7 @@ function edit(i, isNew) {
   show(title(isNew ? "✍️ Yangi savol" : "✏️ Tahrirlash"), sub("To‘g‘ri javob yonidagi doirani belgilang"),
     el("div", { className: "box edit" }, q, ...rows),
     btn("💾 Saqlash", save, "green"), btn("Bekor qilish", () => isNew ? overview() : step(i), "alt"));
+  setBack(() => isNew ? overview() : step(i));
 }
 
 function overview() {
@@ -854,6 +877,7 @@ async function publish() {
     const { link } = await api("/api/quiz", { questions });
     show(el("div", { className: "grow" }, hero("🎉"), title("Test tayyor!"), sub("Endi do‘stlaringizga yuboring")),
       ...shareButtons(link), btn("✏️ O‘zgartirish (yangi havola)", overview, "alt"));
+    setBack(overview);
     confetti();
   } catch (e) { fail(e); }
   saving = false;
@@ -983,6 +1007,7 @@ async function solve(id) {
           try { const r = await api(`/api/quiz/${id}/answer`, { answers }); score(r.percent, r.review, quiz.name); }
           catch (e) { fail(e); home(); }
         }));
+      if (i) setBack(() => { answers.pop(); next(); });
     };
     next();
   } catch (e) { fail(e); home(); }
@@ -990,12 +1015,15 @@ async function solve(id) {
 
 function detail(f) {
   show(title(`${f.name}: ${f.percent}%`), reviewView(f.review), btn("🖼️ Natija kartochkasi", () => showCard(`${f.name} meni ${f.percent}% biladi`, f.percent), "yellow"), btn("⬅️ Orqaga", results, "alt"));
+  setBack(results);
 }
 
 async function results() {
   active(2);
   try {
+    const at = screenNo;
     const { link, friends } = await api("/api/results");
+    if (at !== screenNo) return;
     show(title("📊 Natijalar"),
       ...(friends.length ? friends.map((f, i) => btn(`${["🥇","🥈","🥉"][i] || "👤"} ${f.name}: ${f.percent}%`, () => detail(f), "alt"))
         : [box("Hali hech kim yechmagan. Testingizni ulashing 👇")]),
