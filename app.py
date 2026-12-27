@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from db import one, run
 from notify import send_result
+from trivia import make_router
 
 logging.basicConfig(level=logging.INFO)
 TOKEN = os.environ["BOT_TOKEN"]
@@ -60,6 +61,9 @@ def current_user(x_init_data: str = Header("")):
     if time.time() - int(data.get("auth_date", 0)) > 86400:
         raise HTTPException(401, "Ilovani qaytadan oching")
     return json.loads(data["user"])
+
+
+app.include_router(make_router(current_user))  # viktorina
 
 
 class Question(BaseModel):

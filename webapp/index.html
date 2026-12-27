@@ -127,6 +127,7 @@ body.grab,body.grab *{cursor:pointer!important}
 .lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .lite .lights i,.lite nav .on,.lite nav .on b,.lite .hero{animation:none}
 @media (max-height:700px){.santa3d,.santa3d canvas{width:180px;height:180px}}
+.timer i{width:100%;background:var(--sun)!important}
 </style>
 </head>
 <body>
@@ -435,11 +436,61 @@ function newYear() {
   return el("div", { className: "ny" }, lights, santaBox, el("b", { textContent: "Happy New Year" }));
 }
 
+/* ===== VIKTORINA ===== */
+const CATS = [["umumiy","🧠","Umumiy bilim"],["tarix","🏛️","Tarix"],["geografiya","🌍","Geografiya"],
+  ["sport","⚽","Sport"],["ingliz","🔤","Ingliz tili"],["mantiq","🧩","Mantiqiy"]];
+function trivia() {
+  active(0);
+  show(title("Viktorina"), sub("10 ta savol, har biriga 15 soniya"),
+    el("div", { className: "tiles" }, ...CATS.map(([id, icon, name]) =>
+      el("button", { className: "tile", onclick: () => { chirp(); playTrivia(id); } }, el("em", { textContent: icon }), name))),
+    btn("⬅️ Orqaga", home, "alt"));
+}
+async function playTrivia(cat) {
+  let round;
+  try { round = await api("/api/trivia/" + cat, {}); } catch (e) { return fail(e); }
+  const answers = [], total = round.questions.length;
+  const step = () => {
+    const i = answers.length, x = round.questions[i];
+    const fill = el("i"), left = el("b"), tiles = el("div", { className: "tiles" });
+    const end = Date.now() + round.seconds * 1000;
+    let timer;
+    const pick = k => {
+      clearInterval(timer); answers.push(k); tiles.style.pointerEvents = "none";
+      tiles.children[k]?.classList.add("sel");
+      const screen = tiles.isConnected;
+      setTimeout(() => { if (screen && tiles.isConnected) answers.length < total ? step() : finish(); }, k < 0 ? 0 : 300);
+    };
+    tiles.append(...x.options.map((o, k) => el("button", { className: "tile", textContent: o, onclick: () => { chirp(); pick(k); } })));
+    show(sub(`Savol ${i + 1}/${total}`), el("div", { className: "line timer" }, fill), el("p", { className: "sub" }, "⏱ ", left),
+      el("div", { className: "box" }, title(x.q)), tiles);
+    const tick = () => {
+      if (!tiles.isConnected) return clearInterval(timer); // boshqa sahifaga o‘tildi
+      const ms = Math.max(0, end - Date.now());
+      fill.style.width = ms / (round.seconds * 10) + "%"; left.textContent = Math.ceil(ms / 1000);
+      if (!ms) pick(-1);
+    };
+    timer = setInterval(tick, 100); tick();
+  };
+  const finish = async () => {
+    let r;
+    try { r = await api(`/api/trivia/${round.id}/finish`, { answers }); } catch (e) { fail(e); return trivia(); }
+    const p = Math.round(r.score / r.total * 100);
+    show(el("div", { className: "grow" }, ring(p), title(`${r.score}/${r.total} to‘g‘ri javob`)),
+      ...r.review.map(a => el("div", { className: "box " + (a.ok ? "ok" : "no") },
+        el("b", { textContent: a.q }), el("p", { textContent: (a.ok ? "✅ " : "❌ To‘g‘risi: ") + a.correct }))),
+      btn("🔁 Yana o‘ynash", () => playTrivia(cat)), btn("📚 Bo‘limlar", trivia, "alt"));
+    if (p >= 50) { confetti(); applause(); }
+  };
+  step();
+}
+
 function home() {
   active(0);
   show(el("div", { className: "grow" }, newYear(), title("Do‘stingiz sizni qanchalik biladi?"),
       sub("Savollarni tanlang, javobingizni belgilang va do‘stlarga yuboring")),
     btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
+    btn("🧠 Viktorina", trivia, "green"),
     btn("📊 Do‘stlar natijalari", results, "alt"),
     el("div", { style: "height:76px;flex:none" }));
 }
