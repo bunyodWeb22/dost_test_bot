@@ -154,6 +154,7 @@ main{overscroll-behavior:contain}
 #back{position:fixed;left:12px;z-index:4;top:calc(12px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));width:36px;height:36px;border:1px solid #ffffff2e;border-radius:50%;background:var(--card);display:grid;place-items:center}
 #back[hidden]{display:none}
 #back svg{width:20px;height:20px}
+.count{display:block;font-weight:800;font-size:14px;margin-top:4px;color:#dbe4ff;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -591,17 +592,37 @@ function arrange(model) {
   model.updateMatrixWorld(true);
   const found = {};
   model.traverse(o => { const m = o.name.match(/^WBA_(?:Decoration|Prop)_([A-Za-z]+)$/); if (m) found[m[1]] = o; });
-  for (const [name, x, y, z, k] of PLACE) {
-    const part = found[name]; if (!part) continue;
-    const center = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
-    const group = new THREE.Group(), inner = new THREE.Group();
-    group.position.set(x, y, z); group.scale.setScalar(k); inner.position.copy(center).negate();
-    model.add(group); group.add(inner); inner.attach(part);
-    // attach dunyo koordinatasini saqlaydi, shuning uchun qismni markazga nisbatan qayta joylaymiz
-    group.updateMatrixWorld(true);
-    const now = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
-    inner.position.add(group.worldToLocal(new THREE.Vector3(x, y, z)).sub(group.worldToLocal(now)));
+  // nusxa olish uchun asl qismlar (joyi ko‘chirilishidan oldin)
+  const spare = {};
+  for (const name in found) {
+    const copy = found[name].clone();
+    found[name].matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
+    spare[name] = copy;
   }
+  for (const [name, x, y, z, k] of PLACE) if (found[name]) place(model, found[name], x, y, z, k);
+  return spare;
+}
+/* sotib olinadigan bezaklar: [modeldagi qism, x, y, z, kattalik] */
+const DECO = {
+  candy: ["StockingCandyCane", .46, 1.06, .80, .8, "🍬 Konfet hassa"],
+  baubles: ["Baubles", -.30, 1.74, .66, .8, "🔴 Sharlar"],
+  bow: ["Bow", .22, 2.04, .56, .9, "🎀 Bantik"],
+  stocking: ["StockingCandyCane", -.14, 2.52, .40, .8, "🧦 Paypoq"],
+  santa: ["SantaOrnament", .10, 1.45, .84, 1.3, "🎅 Qorbobo"],
+  snowman: ["SnowmanOrnament", .50, 1.78, .50, 1.2, "⛄ Qorbo‘ron"],
+  star: ["StarTopper", -.02, 1.12, .92, 1.1, "⭐ Yulduz"],
+};
+let owned = [], decorate = () => {};
+function place(model, part, x, y, z, k) {
+  const center = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+  const group = new THREE.Group(), inner = new THREE.Group();
+  group.position.set(x, y, z); group.scale.setScalar(k); model.add(group); group.add(inner);
+  group.updateMatrixWorld(true); inner.attach(part);
+  inner.position.sub(center.sub(new THREE.Vector3(x, y, z)));
+  group.updateMatrixWorld(true);
+  const now = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+  inner.position.add(group.worldToLocal(new THREE.Vector3(x, y, z)).sub(group.worldToLocal(now)));
+  return group;
 }
 async function loadTree() {
   try {
@@ -609,15 +630,37 @@ async function loadTree() {
     const gltf = await loadModel("/tree.glb?v=1");
     const { renderer, scene, camera, canvas } = stageFor(260, 270, 28);
     camera.position.set(0, 2.5, 7.6); camera.lookAt(0, 1.6, 0);
-    const tree = gltf.scene; arrange(tree); scene.add(tree);
+    const tree = gltf.scene, spare = arrange(tree); scene.add(tree);
+    const hung = {};
     const still = LITE || matchMedia("(prefers-reduced-motion:reduce)").matches;
     const render = ms => { tree.rotation.y = still ? 0 : Math.sin(ms / 1800) * .28; renderer.render(scene, camera); };
+    decorate = () => {
+      for (const id of owned) {
+        const [name, x, y, z, k] = DECO[id] || [];
+        if (hung[id] || !spare[name]) continue;
+        const part = spare[name].clone();
+        const holder = new THREE.Group(); holder.add(part); holder.updateMatrixWorld(true);
+        hung[id] = place(holder, part, x, y, z, k); tree.add(holder);
+      }
+      render(performance.now());
+    };
     treeBox.replaceChildren(canvas);
     render(0);
+    decorate();
     if (!still) { startTree = animate(canvas, render); startTree(); }
   } catch {}
 }
 addEventListener("load", () => setTimeout(loadTree, 100));
+
+let countdown;
+function tickCountdown() {
+  if (!countdown) return;
+  const now = new Date(), left = new Date(now.getFullYear() + 1, 0, 1) - now;
+  if (now.getMonth() === 0) return countdown.textContent = "🎉 Yangi yil muborak!";
+  const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60;
+  countdown.textContent = `⏳ Yangi yilgacha ${d ? d + " kun " : ""}${h} soat ${m} daqiqa qoldi`;
+}
+setInterval(() => { if (countdown?.isConnected && !document.hidden) tickCountdown(); }, 10000);
 
 function newYear() {
   const lights = el("div", { className: "lights" });
@@ -627,7 +670,59 @@ function newYear() {
     const x = (k + .5) / 9;
     lights.append(el("i", { style: `left:${x * 100}%;top:${2 + 80 * x * (1 - x) + 5}px` }));
   }
-  return el("div", { className: "ny" }, lights, treeBox, el("b", { textContent: "Happy New Year" }));
+  countdown = el("span", { className: "count" }); tickCountdown();
+  return el("div", { className: "ny" }, lights, treeBox, el("b", { textContent: "Happy New Year" }), countdown);
+}
+
+/* ===== YANGI YIL: TABRIK VA ARCHA BEZASH ===== */
+const WISHES = ["Yangi yilingiz baxtli kelsin!", "Orzularingiz ushalsin!", "Sog‘lik va omad tilayman!",
+  "Do‘stligimiz abadiy bo‘lsin!", "Uyingizga fayz va baraka tilayman!"];
+function greeting() {
+  active(0);
+  let wish = 0, busy = false;
+  const to = el("input", { type: "text", maxLength: 30, placeholder: "Do‘stingizning ismi" });
+  const list = el("div", { style: "display:grid;gap:10px" });
+  const draw = () => list.replaceChildren(...WISHES.map((w, i) => btn(w, () => { wish = i; chirp(); draw(); }, i === wish ? "green" : "alt")));
+  draw();
+  const send = async () => {
+    if (!to.value.trim()) return tg.showAlert("Do‘stingizning ismini yozing");
+    if (busy) return;
+    busy = true; go.disabled = true; go.textContent = "⏳ Tayyorlanmoqda…";
+    const at = screenNo;
+    try {
+      const { image } = await api("/api/greeting", { to: to.value.trim(), wish });
+      if (at !== screenNo) return;
+      show(title("🎉 Otkritka tayyor!"), sub("U bot chatiga yuborildi. Do‘stingizga o‘sha yerdan uzating (Forward)"),
+        el("img", { src: image, alt: "Yangi yil otkritkasi", style: "width:100%;border-radius:20px" }),
+        btn("✈️ Bot chatiga o‘tish", () => tg.close(), "green"), btn("🎁 Yana tabrik", greeting, "alt"));
+      confetti();
+    } catch (e) { fail(e); busy = false; go.disabled = false; go.textContent = "🎁 Otkritka yaratish"; }
+  };
+  const go = btn("🎁 Otkritka yaratish", send);
+  show(title("🎁 Yangi yil tabrigi"), sub("Ismini yozing va tilak tanlang"), to, list, go);
+}
+async function decorPage() {
+  active(0);
+  const at = screenNo;
+  let data;
+  try { data = await api("/api/decor"); } catch (e) { return fail(e); }
+  if (at !== screenNo) return;
+  const draw = () => {
+    owned = data.owned; decorate();
+    show(title("🎄 Archani bezash"), sub(`🪙 ${data.coins} coin · coin viktorina va xonadan yig‘iladi`), treeBox,
+      el("div", { className: "topics" }, ...Object.entries(data.prices).map(([id, price]) => {
+        const has = owned.includes(id);
+        const b = btn(`${DECO[id][5]} ${has ? "✓" : "· " + price + " 🪙"}`, async () => {
+          b.disabled = true;
+          try { data = await api("/api/decor/" + id, {}); } catch (e) { b.disabled = false; return fail(e); }
+          if (b.isConnected) { confetti(); draw(); }
+        }, has ? "green" : "alt");
+        b.disabled = has;
+        return b;
+      })));
+    startTree();
+  };
+  draw();
 }
 
 /* ===== VIKTORINA ===== */
@@ -756,6 +851,7 @@ function home() {
       sub("Savollarni tanlang, javobingizni belgilang va do‘stlarga yuboring")),
     btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
     el("div", { className: "row" }, btn("🧠 Viktorina", trivia, "green"), btn("🎮 Xona", roomMenu, "yellow")),
+    el("div", { className: "row" }, btn("🎁 Tabrik", greeting, "green"), btn("🎄 Archa bezash", decorPage, "yellow")),
     btn("📊 Do‘stlar natijalari", results, "alt"),
     el("p", { className: "credit", textContent: "Archa modeli: WillowBoxArt, CC BY 4.0 (Sketchfab)" }),
     el("div", { style: "height:40px;flex:none" }));
@@ -1033,6 +1129,7 @@ async function results() {
 
 const id = new URLSearchParams(location.search).get("quiz");
 const code = new URLSearchParams(location.search).get("room");
+api("/api/decor").then(d => { owned = d.owned; decorate(); }).catch(() => {});
 if (code) { active(0); home(); join(code); }
 else if (id) { active(0); solve(id); }
 else if (new URLSearchParams(location.search).get("tab") === "results") results();

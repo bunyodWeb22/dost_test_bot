@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from db import one, run
+from extra import make_router as extra_router
 from game import AVATARS, SECRET, make_router as game_router
 from notify import send_result
 from rooms import make_router as room_router
@@ -74,6 +75,7 @@ def current_user(x_init_data: str = Header("")):
 
 app.include_router(make_router(current_user))  # viktorina
 app.include_router(game_router(current_user))  # profil va reyting
+app.include_router(extra_router(current_user, bot))  # tabrik va archa bezaklari
 
 
 async def bot_name():
