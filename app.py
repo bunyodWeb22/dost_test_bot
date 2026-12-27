@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from db import one, run
 from game import AVATARS, make_router as game_router
 from notify import send_result
+from rooms import make_router as room_router
 from trivia import make_router
 
 logging.basicConfig(level=logging.INFO)
@@ -26,6 +27,8 @@ async def start(message: Message, command: CommandObject):
     quiz_id = command.args or ""
     url = f"{URL}/?quiz={quiz_id}" if quiz_id.isalnum() else URL
     button = "🎯 Testni yechish 🚀" if quiz_id else "📝 Test tuzish ✨"
+    if quiz_id.startswith("room") and quiz_id[4:].isdigit():  # xonaga taklif
+        url, button = f"{URL}/?room={quiz_id[4:]}", "🎮 Xonaga kirish"
     kb = InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text=button, style="success", web_app=WebAppInfo(url=url))]])
     text = ("👋 <b>Salom!</b>\n\n🤝 <b>Do‘stingiz sizni qanchalik biladi?</b>\n\n"
@@ -66,6 +69,13 @@ def current_user(x_init_data: str = Header("")):
 
 app.include_router(make_router(current_user))  # viktorina
 app.include_router(game_router(current_user))  # profil va reyting
+
+
+async def bot_name():
+    return (await bot.me()).username
+
+
+app.include_router(room_router(current_user, bot_name))  # xonalar
 
 
 @app.get("/avatars/{name}.glb")
