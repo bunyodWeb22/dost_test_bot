@@ -114,12 +114,12 @@ def index():
 
 @app.get("/santa.glb")
 def santa():
-    return FileResponse("webapp/santa.glb", media_type="model/gltf-binary")
+    return FileResponse("webapp/santa.glb", media_type="model/gltf-binary", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/story.png")
 def story():
-    return FileResponse("webapp/story.png")
+    return FileResponse("webapp/story.png", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def review(questions, answers, show_correct):

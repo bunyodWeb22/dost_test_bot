@@ -134,6 +134,12 @@ body.grab,body.grab *{cursor:pointer!important}
 .stage{display:grid;place-items:center;min-height:260px;flex:none}
 .avatar{width:260px;height:260px;touch-action:none;cursor:grab}
 .room{display:flex;flex-direction:column;gap:12px}
+/* tezlik: blur va cheksiz soya animatsiyalari telefonda eng qimmat effektlar */
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+nav,nav .on,nav .on b,.hero{animation:none!important}
+.lite .btn,.lite .box,.lite header span,.lite nav{box-shadow:none!important}
+.lite #scene{display:none}
+.lite #app>*{animation:none}
 </style>
 </head>
 <body>
@@ -155,6 +161,17 @@ theme();
 /* kuchsiz qurilmada yengil rejim */
 const LITE = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4 || /; LOW\)/.test(navigator.userAgent);
 if (LITE) document.documentElement.classList.add("lite");
+/* 3 soniya kadrlarni sanaymiz: sekin bo‘lsa, yengil rejim yoqiladi */
+let slow = false;
+addEventListener("load", () => setTimeout(() => {
+  let frames = 0; const t0 = performance.now();
+  const count = t => {
+    frames++;
+    if (t - t0 < 3000) return requestAnimationFrame(count);
+    if (!document.hidden && frames < 100) { slow = true; document.documentElement.classList.add("lite"); }
+  };
+  requestAnimationFrame(count);
+}, 2500));
 
 /* ===== OVOZ (fayl kerak emas, brauzerning o‘zi chaladi) ===== */
 let muted = false, audio;
@@ -643,6 +660,7 @@ function room(first) {
   };
   const poll = async () => {
     if (!alive()) return;
+    if (document.hidden) return setTimeout(poll, 1000);
     try { const s = await api(path); errors = 0; if (alive()) draw(s); if (s.status === "done") return; }
     catch (e) { if (++errors > 4) { fail(e); return roomMenu(); } }
     setTimeout(poll, 1000);
@@ -936,7 +954,7 @@ else home();
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   let W, H, box, ball = null, held = false, px = 0, py = 0, vx = 0, vy = 0;
   function resize() {
-    const d = Math.min(devicePixelRatio, 2);
+    const d = Math.min(devicePixelRatio, LITE ? 1 : 1.5);
     W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
     box = menu.getBoundingClientRect();
   }
@@ -971,14 +989,17 @@ else home();
   addEventListener("touchmove", e => { if (held) e.preventDefault(); }, { passive: false });
   addEventListener("touchstart", e => { if (onSnow(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
 
-  function frame() {
+  let last = 0, count = 0;
+  function frame(ms = 0) {
     requestAnimationFrame(frame);
-    box = menu.getBoundingClientRect();
+    if (ms - last < 32) return;
+    last = ms;
+    if (count++ % 15 === 0) box = menu.getBoundingClientRect();
     g.clearRect(0, 0, W, H);
     const dark = document.documentElement.classList.contains("dark");
-    g.fillStyle = dark ? "#fff" : "#f8fbff"; g.shadowColor = "#3b6fc4"; g.shadowBlur = 4;
+    g.fillStyle = dark ? "#fff" : "#f8fbff"; g.shadowBlur = 0;
     for (const f of flakes) {
-      f.y += f.v; f.x += Math.sin(f.y / 30 + f.r) * .4;
+      f.y += f.v * 2; f.x += Math.sin(f.y / 30 + f.r) * .4;
       const c = column(f.x);
       if (c >= 0 && c < N && f.y >= base() - heap[c]) { add(f.x, f.r * .35, 2); f.y = -5; }
       if (f.y > H) f.y = -5;
@@ -997,7 +1018,7 @@ else home();
     if (ball) {
       if (held) { ball.x = px; ball.y = py - ball.r; }
       else {
-        vy += .6; ball.x += vx; ball.y += vy;
+        vy += 1.5; ball.x += vx; ball.y += vy;
         if (ball.x < ball.r || ball.x > W - ball.r) { vx *= -.7; ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x)); }
         if (ball.y - ball.r > H) ball = null;
       }
@@ -1018,7 +1039,7 @@ function startScene() {
   const canvas = document.getElementById("scene");
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch { return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(1);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 1, 100);
   camera.position.z = 20;
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8866cc, .85));
@@ -1064,7 +1085,7 @@ function startScene() {
   let last = 0;
   function frame(ms) {
     if (!still) requestAnimationFrame(frame);
-    if (ms - last < 32) return; // 30 kadr/s: batareya va tezlik uchun
+    if (ms - last < 41 || slow) return; // 24 kadr/s; sekin qurilmada to‘xtaydi
     last = ms;
     const t = ms / 1000;
     items.forEach(m => {
