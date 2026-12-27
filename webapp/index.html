@@ -128,6 +128,11 @@ body.grab,body.grab *{cursor:pointer!important}
 .lite .lights i,.lite nav .on,.lite nav .on b,.lite .hero{animation:none}
 @media (max-height:700px){.santa3d,.santa3d canvas{width:180px;height:180px}}
 .timer i{width:100%;background:var(--sun)!important}
+.who{display:flex;gap:12px;align-items:center}
+.who img{width:56px;height:56px;border-radius:50%}
+.who>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.stage{display:grid;place-items:center;min-height:260px;flex:none}
+.avatar{width:260px;height:260px;touch-action:none;cursor:grab}
 </style>
 </head>
 <body>
@@ -380,7 +385,104 @@ async function api(path, body) {
 }
 const fail = e => tg.showAlert(e.message);
 
-const tabs = [["🏠","Bosh sahifa",home], ["📝","Test tuzish",create], ["📊","Natijalar",results]];
+/* ===== PROFIL, AVATAR, REYTING ===== */
+const NAMES = { Knight: "Ritsar", Rogue: "Sayyoh", Mage: "Sehrgar", Barbarian: "Botir" };
+const ITEMS = [[/Helmet|Hat/, "🎩 Bosh kiyim"], [/Cape/, "🧣 Yopinchiq"], [/Shield/, "🛡️ Qalqon"],
+  [/Sword|Axe|Knife|Wand|Staff|Crossbow|Throwable/, "⚔️ Qurol"], [/Book|Mug|Badge/, "🎒 Buyum"]];
+let viewer;
+async function getViewer() {
+  if (viewer) return viewer;
+  if (!window.THREE) await script("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
+  if (!THREE.GLTFLoader) await script("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js");
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !LITE });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.5)); renderer.setSize(260, 260, false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
+  camera.position.set(0, 1.6, 6); camera.lookAt(0, 1.2, 0);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x554488, 1));
+  const sun = new THREE.DirectionalLight(0xffffff, .6); sun.position.set(3, 5, 4); scene.add(sun);
+  const v = { canvas: renderer.domElement, turn: 0 };
+  let drag = null, last = 0;
+  v.canvas.className = "avatar";
+  v.canvas.onpointerdown = e => { drag = e.clientX; v.canvas.setPointerCapture(e.pointerId); };
+  v.canvas.onpointermove = e => { if (drag !== null) { v.turn += (e.clientX - drag) / 60; drag = e.clientX; } };
+  v.canvas.onpointerup = v.canvas.onpointercancel = () => drag = null;
+  const frame = ms => {
+    requestAnimationFrame(frame);
+    if (!v.canvas.isConnected || !v.model || ms - last < 32) return;
+    v.mixer.update(Math.min((ms - last) / 1000, .1)); last = ms;
+    v.model.rotation.y = v.turn; renderer.render(scene, camera);
+  };
+  requestAnimationFrame(frame);
+  v.load = name => new Promise((ok, no) => new THREE.GLTFLoader().load(`avatars/${name}.glb`, g => {
+    if (v.model) scene.remove(v.model);
+    v.model = g.scene; v.mixer = new THREE.AnimationMixer(v.model);
+    if (g.animations[0]) v.mixer.clipAction(g.animations[0]).play();
+    scene.add(v.model); ok();
+  }, undefined, no));
+  return viewer = v;
+}
+async function profile(data) {
+  active(3);
+  let me = data;
+  if (!me) try { me = await api("/api/me"); } catch (e) { return fail(e); }
+  const stage = el("div", { className: "stage" }, sub("Avatar yuklanmoqda…")), items = el("div", { className: "topics" });
+  const act = async path => {
+    try {
+      const r = await api(path, {});
+      if (r.won) { tg.showAlert(`🎁 ${r.won} coin oldingiz!`); confetti(); }
+      profile(r);
+    } catch (e) { fail(e); }
+  };
+  const xp = el("i"); xp.style.width = me.xp + "%";
+  const photo = tg.initDataUnsafe?.user?.photo_url;
+  const s = me.stats;
+  show(el("div", { className: "box who" }, ...(photo ? [el("img", { src: photo, alt: "" })] : []),
+      el("div", {}, el("b", { textContent: me.name }), el("p", { textContent: `⭐ ${me.level}-daraja · ${me.xp}/100 XP · 🪙 ${me.coins}` }),
+        el("div", { className: "line" }, xp))),
+    stage, sub("Avatarni barmoq bilan aylantiring"), items,
+    el("div", { className: "topics" }, ...Object.entries(me.prices).map(([id, price]) =>
+      btn(NAMES[id] + (id === me.avatar ? " ✓" : me.owned.includes(id) ? "" : ` · ${price} 🪙`), () => act("/api/avatar/" + id), id === me.avatar ? "green" : "alt"))),
+    ...(me.bonus ? [btn("🎁 Kunlik bonus", () => act("/api/bonus"), "yellow")] : []),
+    btn(`🧰 Sandiqni ochish (${me.chest} 🪙)`, () => act("/api/chest")),
+    el("div", { className: "box" }, ...[`O‘yinlar: ${s.games}`, `To‘g‘ri javoblar: ${s.correct}`, `Eng yaxshi natija: ${s.best}/10`, `Yechgan do‘st testlari: ${s.solved}`].map(t => el("p", { textContent: t }))),
+    btn("🏆 Reyting", () => rating("day"), "green"));
+  try {
+    const v = await getViewer();
+    await v.load(me.avatar);
+    if (!stage.isConnected) return;
+    stage.replaceChildren(v.canvas);
+    const parts = [];
+    v.model.traverse(o => { if ((o.isMesh || o.isGroup) && ITEMS.some(([re]) => re.test(o.name)) && !/_(Arm|Leg|Body|Head)/.test(o.name)) parts.push(o); });
+    const shown = new Set(me.look[me.avatar] || parts.filter(o => /Helmet|Hat|Cape/.test(o.name)).map(o => o.name));
+    const draw = () => {
+      parts.forEach(o => o.visible = shown.has(o.name));
+      items.replaceChildren(...ITEMS.flatMap(([re, label]) => {
+        const group = parts.filter(o => re.test(o.name));
+        if (!group.length) return [];
+        const at = group.findIndex(o => shown.has(o.name));
+        return [btn(label + (at < 0 ? "" : group.length > 1 ? ` ${at + 1}/${group.length}` : " ✓"), () => {
+          group.forEach(o => shown.delete(o.name));
+          if (group[at + 1]) shown.add(group[at + 1].name);
+          me.look[me.avatar] = [...shown]; draw();
+          api("/api/look/" + me.avatar, { items: [...shown] }).catch(fail);
+        }, at < 0 ? "alt" : "green")];
+      }));
+    };
+    draw();
+  } catch { stage.replaceChildren(sub("Avatarni yuklab bo‘lmadi")); }
+}
+async function rating(period) {
+  let r;
+  try { r = await api("/api/rating/" + period); } catch (e) { return fail(e); }
+  show(title("🏆 Top 10"), el("div", { className: "row" },
+      btn("Bugun", () => rating("day"), period === "day" ? "green" : "alt"), btn("Hafta", () => rating("week"), period === "week" ? "green" : "alt")),
+    ...(r.top.length ? r.top.map((p, i) => el("div", { className: "box" + (p.me ? " ok" : "") },
+      el("b", { textContent: `${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${p.name} — ${p.score} ball` }))) : [sub("Hali hech kim o‘ynamagan")]),
+    btn("⬅️ Profil", () => profile(), "alt"));
+}
+
+const tabs = [["🏠","Bosh sahifa",home], ["📝","Test tuzish",create], ["📊","Natijalar",results], ["👤","Profil",() => profile()]];
 const nav = document.querySelector("nav");
 tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { buzz(); fn(); } }, el("b", { textContent: icon }), name)));
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));

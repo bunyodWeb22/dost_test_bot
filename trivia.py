@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from db import one, run
+from game import reward
 from questions import BANK
 
 SECONDS = 15  # bitta savolga
@@ -46,6 +47,7 @@ def make_router(current_user):
         score = sum(a == right for a, (_, _, right) in zip(body.answers, data))
         if not run("UPDATE trivia SET score=? WHERE id=? AND score IS NULL", (score, rid))[1]:
             raise HTTPException(400, "Bu o‘yin yakunlangan")
+        reward(user, score)
         return {"score": score, "total": len(data),
                 "review": [{"q": q, "ok": a == r, "correct": o[r]} for a, (q, o, r) in zip(body.answers, data)]}
 

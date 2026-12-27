@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from db import one, run
+from game import AVATARS, make_router as game_router
 from notify import send_result
 from trivia import make_router
 
@@ -64,6 +65,15 @@ def current_user(x_init_data: str = Header("")):
 
 
 app.include_router(make_router(current_user))  # viktorina
+app.include_router(game_router(current_user))  # profil va reyting
+
+
+@app.get("/avatars/{name}.glb")
+def avatar_file(name: str):
+    if name not in AVATARS:
+        raise HTTPException(404)
+    return FileResponse(f"webapp/avatars/{name}.glb", media_type="model/gltf-binary",
+                        headers={"Cache-Control": "public, max-age=604800"})
 
 
 class Question(BaseModel):
