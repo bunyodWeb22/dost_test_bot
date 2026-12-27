@@ -1,5 +1,5 @@
 """Coin, XP, profil, avatarlar, kunlik bonus, sandiq va reyting."""
-import json, random, time
+import json, os, random, threading, time
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -8,6 +8,15 @@ from db import one, run
 
 AVATARS = {"Knight": 0, "Rogue": 300, "Mage": 600, "Barbarian": 1000}  # narxi (coin)
 CHEST, BONUS = 100, 50
+DAILY_LIMIT = 300  # o‘yinlardan (viktorina va xona) bir kunda olinadigan eng ko‘p coin
+SECRET = {"Wolf": 0}  # faqat bot egasiga ko‘rinadigan avatar
+OWNERS = {int(x) for x in os.environ.get("OWNER_ID", "").replace(" ", "").split(",") if x.isdigit()}
+earn_lock = threading.Lock()
+run('CREATE TABLE IF NOT EXISTS earn("user" BIGINT, day INTEGER, coins INTEGER, PRIMARY KEY("user", day))')
+
+
+def avatars_for(user):
+    return {**AVATARS, **SECRET} if user["id"] in OWNERS else AVATARS
 run('CREATE TABLE IF NOT EXISTS player("user" BIGINT PRIMARY KEY, name TEXT, coins INTEGER, xp INTEGER, '
     "avatar TEXT, owned TEXT, look TEXT, bonus_day INTEGER)")
 
@@ -22,8 +31,16 @@ def ensure(user):
 
 
 def reward(user, score):
+    """XP to‘liq beriladi, coin esa kunlik limitgacha. Berilgan coin sonini qaytaradi."""
     ensure(user)
-    run('UPDATE player SET coins=coins+?, xp=xp+? WHERE "user"=?', (score * 10, score * 10, user["id"]))
+    day = today()
+    with earn_lock:
+        run('INSERT INTO earn VALUES(?,?,0) ON CONFLICT DO NOTHING', (user["id"], day))
+        have = one('SELECT coins FROM earn WHERE "user"=? AND day=?', (user["id"], day))[0]
+        got = max(0, min(score * 10, DAILY_LIMIT - have))
+        run('UPDATE earn SET coins=coins+? WHERE "user"=? AND day=?', (got, user["id"], day))
+    run('UPDATE player SET coins=coins+?, xp=xp+? WHERE "user"=?', (got, score * 10, user["id"]))
+    return got
 
 
 class Look(BaseModel):
@@ -41,7 +58,7 @@ def make_router(current_user):
                                    'FROM trivia WHERE "user"=?', (user["id"],))
         solved = one('SELECT COUNT(*) FROM result WHERE "user"=?', (user["id"],))[0]
         return {"name": user["first_name"], "coins": coins, "xp": xp % 100, "level": xp // 100 + 1,
-                "avatar": avatar, "owned": owned.split(","), "look": json.loads(look), "prices": AVATARS,
+                "avatar": avatar, "owned": owned.split(","), "look": json.loads(look), "prices": avatars_for(user),
                 "bonus": bonus_day < today(), "chest": CHEST,
                 "stats": {"games": games, "correct": int(correct), "best": best, "solved": solved}}
 
@@ -68,21 +85,22 @@ def make_router(current_user):
 
     @router.post("/avatar/{name}")
     def avatar(name: str, user=Depends(current_user)):
-        if name not in AVATARS:
+        prices = avatars_for(user)
+        if name not in prices:
             raise HTTPException(404, "Avatar topilmadi")
         ensure(user)
         owned = one('SELECT owned FROM player WHERE "user"=?', (user["id"],))[0]
         if name not in owned.split(","):
             # owned=? sharti: ikki marta bosilsa, pul ikki marta yechilmaydi
             if not run('UPDATE player SET coins=coins-?, owned=? WHERE "user"=? AND coins>=? AND owned=?',
-                       (AVATARS[name], f"{owned},{name}", user["id"], AVATARS[name], owned))[1]:
+                       (prices[name], f"{owned},{name}", user["id"], prices[name], owned))[1]:
                 raise HTTPException(400, "Coin yetarli emas")
         run('UPDATE player SET avatar=? WHERE "user"=?', (name, user["id"]))
         return profile(user)
 
     @router.post("/look/{name}")
     def look(name: str, body: Look, user=Depends(current_user)):
-        if name not in AVATARS or any(len(x) > 40 for x in body.items):
+        if name not in avatars_for(user) or any(len(x) > 40 for x in body.items):
             raise HTTPException(422, "Noto‘g‘ri ma’lumot")
         ensure(user)
         saved = json.loads(one('SELECT look FROM player WHERE "user"=?', (user["id"],))[0])

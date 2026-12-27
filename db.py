@@ -1,5 +1,5 @@
 """Baza: DATABASE_URL bo'lsa PostgreSQL, bo'lmasa quiz.db (faqat kompyuterda sinash uchun)."""
-import logging, os, sqlite3
+import logging, os, sqlite3, threading
 
 PG = os.environ.get("DATABASE_URL", "").strip()
 if PG:
@@ -12,14 +12,18 @@ else:
     lite = sqlite3.connect("quiz.db", check_same_thread=False, isolation_level=None)
 
 
+lite_lock = threading.Lock()  # bitta SQLite ulanishini bir nechta oqim ishlatadi
+
+
 def run(sql, args=()):
     """So'rovni bajaradi: (qatorlar, o'zgargan qatorlar soni)."""
     if PG:
         with pool.connection() as con:
             cur = con.execute(sql.replace("?", "%s"), args)
             return (cur.fetchall() if cur.description else []), cur.rowcount
-    cur = lite.execute(sql, args)
-    return cur.fetchall(), cur.rowcount
+    with lite_lock:
+        cur = lite.execute(sql, args)
+        return cur.fetchall(), cur.rowcount
 
 
 def one(sql, args=()):

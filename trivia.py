@@ -47,8 +47,8 @@ def make_router(current_user):
         score = sum(a == right for a, (_, _, right) in zip(body.answers, data))
         if not run("UPDATE trivia SET score=? WHERE id=? AND score IS NULL", (score, rid))[1]:
             raise HTTPException(400, "Bu o‘yin yakunlangan")
-        reward(user, score)
-        return {"score": score, "total": len(data),
+        coins = reward(user, score)
+        return {"score": score, "total": len(data), "coins": coins,
                 "review": [{"q": q, "ok": a == r, "correct": o[r]} for a, (q, o, r) in zip(body.answers, data)]}
 
     return router

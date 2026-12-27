@@ -100,14 +100,11 @@ body.grab,body.grab *{cursor:pointer!important}
 .grow{justify-content:safe center}
 .ny{position:relative;width:100%;flex:none;border-radius:32px;padding:54px 12px 16px;background:linear-gradient(135deg,#c81e4a,#7b1fa2);color:#fff;text-align:center;box-shadow:0 10px 26px #7b1fa255}
 .ny b{display:block;font-size:30px;font-weight:900;text-shadow:0 0 14px #ffd451}
-.ny .santa{width:64px;height:64px;display:block;margin:0 auto 4px}
 .lights{position:absolute;left:18px;right:18px;top:12px;height:50px}
 .lights svg{position:absolute;left:0;top:0;width:100%;height:24px}
 .lights i{position:absolute;width:14px;height:21px;margin-left:-7px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 45%);color:var(--c);animation:blink 1.2s ease-in-out infinite alternate}
 .lights i::before{content:"";position:absolute;left:3px;top:-6px;width:8px;height:8px;border-radius:2px;background:#d4a93c}
 .lights i:nth-of-type(4n+1){--c:#ffd451}.lights i:nth-of-type(4n+2){--c:#4ade80;animation-delay:.3s}.lights i:nth-of-type(4n+3){--c:#38bdf8;animation-delay:.6s}.lights i:nth-of-type(4n){--c:#ff6b81;animation-delay:.9s}
-.santa3d{width:170px;height:170px;margin:10px auto 0;display:grid;place-items:center}
-.santa3d canvas{width:170px;height:170px}
 @keyframes blink{from{opacity:.4;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
 #scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 /* ===== YANGI DIZAYN: tungi ko'k-binafsha, shisha kartalar, neon ===== */
@@ -121,12 +118,10 @@ body.grab,body.grab *{cursor:pointer!important}
 .dark .alt{background:#ffffff1a;box-shadow:0 0 18px #7c8cff59,inset 0 1px 0 #ffffff40}
 .dark .btn:active{transform:perspective(300px) rotateX(14deg) scale(.97)}
 .dark .ny{background:none;box-shadow:none;padding-bottom:0}
-.santa3d,.santa3d canvas{width:240px;height:240px}
 #app>*{animation:enter .3s ease-out backwards}
 @keyframes enter{from{opacity:0;transform:translateY(14px)}}
 .lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .lite .lights i,.lite nav .on,.lite nav .on b,.lite .hero{animation:none}
-@media (max-height:700px){.santa3d,.santa3d canvas{width:180px;height:180px}}
 .timer i{width:100%;background:var(--sun)!important}
 .who{display:flex;gap:12px;align-items:center}
 .who img{width:56px;height:56px;border-radius:50%}
@@ -140,12 +135,28 @@ nav,nav .on,nav .on b,.hero{animation:none!important}
 .lite .btn,.lite .box,.lite header span,.lite nav{box-shadow:none!important}
 .lite #scene{display:none}
 .lite #app>*{animation:none}
+/* tepadagi panel: sahifa ko‘tarilganda orqasi blur bo‘ladi, pastida nurli chiziq */
+#topbar{position:fixed;left:0;right:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .2s;
+  height:calc(62px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));
+  background:#0b103399;border-bottom:1.5px solid #c4a6ffb3;border-radius:0 0 22px 22px;
+  box-shadow:0 6px 22px #a855f7b3,0 2px 8px #ff4d9d99}
+html #topbar{backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdrop-filter:blur(14px) saturate(160%)!important}
+#topbar.on{opacity:1}
+html.lite #topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0b1033f2}
+button{touch-action:manipulation}
+main{overscroll-behavior:contain}
+.tree3d{width:260px;height:270px;margin:0 auto;display:grid;place-items:center;font-size:110px}
+.tree3d canvas{width:260px;height:270px}
+@media (max-height:700px){.tree3d,.tree3d canvas{width:200px;height:208px}}
+.credit{font-size:10px;opacity:.55;text-align:center}
+@keyframes blink{from{opacity:.35}to{opacity:1}}
+.lights i{box-shadow:0 0 8px 2px currentColor}
 </style>
 </head>
 <body>
-<canvas id="scene" aria-hidden="true"></canvas>
 <canvas id="snow" aria-hidden="true"></canvas>
 <button id="snd" aria-label="Ovozni yoqish yoki o‘chirish"></button>
+<div id="topbar" aria-hidden="true"></div>
 <header><span>🤝 Bilasanmi?</span></header>
 <main><div id="app"></div></main>
 <nav></nav>
@@ -202,6 +213,8 @@ function applause() {
   }
 }
 const app = document.getElementById("app");
+const topbar = document.getElementById("topbar"), scroller = document.querySelector("main");
+scroller.addEventListener("scroll", () => topbar.classList.toggle("on", scroller.scrollTop > 6), { passive: true });
 const me = tg.initDataUnsafe?.user?.first_name || "Men";
 
 /* ===== TAYYOR SAVOLLAR: o‘zingiz qo‘shishingiz mumkin. {ism} o‘rniga ismingiz qo‘yiladi ===== */
@@ -342,7 +355,7 @@ const row = (...kids) => el("div", { className: "row" }, ...kids);
 const title = t => el("h2", { textContent: t });
 const sub = t => el("p", { className: "sub", textContent: t });
 const hero = e => el("div", { className: "hero", textContent: e });
-const show = (...kids) => { app.replaceChildren(...kids); document.querySelector("main").scrollTop = 0; };
+const show = (...kids) => { app.replaceChildren(...kids); scroller.scrollTop = 0; topbar.classList.remove("on"); };
 const buzz = () => tg.HapticFeedback?.selectionChanged?.();
 const bar = (n, now, done) => {
   const list = Array.from({ length: n }, (_, k) => k);
@@ -385,7 +398,7 @@ function tiles(options, selected, pick) {
 
 function confetti() {
   const colors = ["#ff5a5f", "#ffc43d", "#06b6a4", "#38bdf8", "#a855f7"];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < (LITE || slow ? 0 : 36); i++) {
     const c = el("div", { className: "confetti",
       style: `left:${Math.random() * 100}%;background:${colors[i % 5]};animation-delay:${Math.random()}s` });
     document.body.append(c); setTimeout(() => c.remove(), 4000);
@@ -394,50 +407,92 @@ function confetti() {
 }
 
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", "X-Init-Data": tg.initData },
-    body: body && JSON.stringify(body) });
-  const data = await r.json();
-  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Maydonlarni tekshiring");
-  return data;
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
+  try {
+    const r = await fetch(path, { method: body ? "POST" : "GET", signal: stop.signal,
+      headers: { "Content-Type": "application/json", "X-Init-Data": tg.initData },
+      body: body && JSON.stringify(body) });
+    const data = await r.json().catch(() => null);
+    if (!data) throw new Error("Server uyg‘onyapti, birozdan so‘ng urinib ko‘ring");
+    if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Maydonlarni tekshiring");
+    return data;
+  } catch (e) {
+    if (e.name === "AbortError" || e instanceof TypeError) throw new Error("Internet sekin yoki yo‘q, qayta urinib ko‘ring");
+    throw e;
+  } finally { clearTimeout(timer); }
 }
 const fail = e => tg.showAlert(e.message);
 
 /* ===== PROFIL, AVATAR, REYTING ===== */
-const NAMES = { Knight: "Ritsar", Rogue: "Sayyoh", Mage: "Sehrgar", Barbarian: "Botir" };
+const NAMES = { Wolf: "Bo‘ri", Knight: "Ritsar", Rogue: "Sayyoh", Mage: "Sehrgar", Barbarian: "Botir" };
 const ITEMS = [[/Helmet|Hat/, "🎩 Bosh kiyim"], [/Cape/, "🧣 Yopinchiq"], [/Shield/, "🛡️ Qalqon"],
   [/Sword|Axe|Knife|Wand|Staff|Crossbow|Throwable/, "⚔️ Qurol"], [/Book|Mug|Badge/, "🎒 Buyum"]];
+/* 3D kutubxona faqat bir marta yuklanadi */
+let libs;
+const three = () => libs ||= script("/vendor/three.min.js?v=128").then(() => script("/vendor/GLTFLoader.js?v=128"))
+  .catch(e => { libs = null; throw e; });
+const loadModel = url => new Promise((ok, no) => new THREE.GLTFLoader().load(url, ok, undefined, no));
+function stageFor(w, h, fov) {
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !LITE, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.5)); renderer.setSize(w, h, false);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fov, w / h, .1, 50);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x554488, 1));
+  const sun = new THREE.DirectionalLight(0xffffff, .6); sun.position.set(3, 5, 4); scene.add(sun);
+  return { renderer, scene, camera, canvas: renderer.domElement };
+}
+/* kadrlar faqat element ekranda turganda chiziladi; yo‘qolsa sikl butunlay to‘xtaydi */
+function animate(node, draw) {
+  let id = 0, last = 0, seen = true;
+  const frame = ms => {
+    if (!node.isConnected || !seen) { id = 0; return; }
+    id = requestAnimationFrame(frame);
+    if (ms - last < (slow || LITE ? 66 : 33)) return;
+    draw(ms, Math.min((ms - last) / 1000, .1)); last = ms;
+  };
+  const start = () => { if (!id) id = requestAnimationFrame(frame); };
+  if (window.IntersectionObserver) new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen) start(); }).observe(node);
+  return start;
+}
 let viewer;
 async function getViewer() {
   if (viewer) return viewer;
-  if (!window.THREE) await script("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
-  if (!THREE.GLTFLoader) await script("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js");
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !LITE });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.5)); renderer.setSize(260, 260, false);
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
+  await three();
+  if (viewer) return viewer;
+  const { renderer, scene, camera, canvas } = stageFor(260, 260, 30);
   camera.position.set(0, 1.6, 6); camera.lookAt(0, 1.2, 0);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x554488, 1));
-  const sun = new THREE.DirectionalLight(0xffffff, .6); sun.position.set(3, 5, 4); scene.add(sun);
-  const v = { canvas: renderer.domElement, turn: 0 };
-  let drag = null, last = 0;
-  v.canvas.className = "avatar";
-  v.canvas.onpointerdown = e => { drag = e.clientX; v.canvas.setPointerCapture(e.pointerId); };
-  v.canvas.onpointermove = e => { if (drag !== null) { v.turn += (e.clientX - drag) / 60; drag = e.clientX; } };
-  v.canvas.onpointerup = v.canvas.onpointercancel = () => drag = null;
-  const frame = ms => {
-    requestAnimationFrame(frame);
-    if (!v.canvas.isConnected || !v.model || ms - last < 32) return;
-    v.mixer.update(Math.min((ms - last) / 1000, .1)); last = ms;
-    v.model.rotation.y = v.turn; renderer.render(scene, camera);
+  const v = { canvas, turn: 0, cache: {} };
+  let drag = null;
+  canvas.className = "avatar";
+  canvas.onpointerdown = e => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); };
+  canvas.onpointermove = e => { if (drag !== null) { v.turn += (e.clientX - drag) / 60; drag = e.clientX; } };
+  canvas.onpointerup = canvas.onpointercancel = () => drag = null;
+  v.start = animate(canvas, (ms, dt) => {
+    if (!v.model) return;
+    v.mixer.update(dt); v.model.rotation.y = v.turn; renderer.render(scene, camera);
+  });
+  let wanted;
+  v.load = async name => {
+    wanted = name;
+    if (!v.cache[name]) {
+      const g = await loadModel(`/avatars/${name}.glb?v=2`);
+      let model = g.scene;
+      if (name === "Wolf") { // boshqa o‘lchamdagi model: bo‘yini va o‘rnini moslaymiz
+        const b = new THREE.Box3().setFromObject(model), k = 2.55 / (b.max.y - b.min.y), c = b.getCenter(new THREE.Vector3());
+        model.scale.multiplyScalar(k); model.position.set(-c.x * k, -b.min.y * k - .05, -c.z * k);
+        model = new THREE.Group().add(g.scene);
+      }
+      v.cache[name] = { model, animations: g.animations };
+    }
+    if (wanted !== name) return;
+    const { model, animations } = v.cache[name];
+    if (v.model !== model) {
+      if (v.model) scene.remove(v.model);
+      v.model = model; v.mixer = new THREE.AnimationMixer(model);
+      if (animations[0]) v.mixer.clipAction(animations[0]).play();
+      scene.add(model);
+    }
   };
-  requestAnimationFrame(frame);
-  v.load = name => new Promise((ok, no) => new THREE.GLTFLoader().load(`avatars/${name}.glb`, g => {
-    if (v.model) scene.remove(v.model);
-    v.model = g.scene; v.mixer = new THREE.AnimationMixer(v.model);
-    if (g.animations[0]) v.mixer.clipAction(g.animations[0]).play();
-    scene.add(v.model); ok();
-  }, undefined, no));
   return viewer = v;
 }
 async function profile(data) {
@@ -470,6 +525,7 @@ async function profile(data) {
     await v.load(me.avatar);
     if (!stage.isConnected) return;
     stage.replaceChildren(v.canvas);
+    v.start();
     const parts = [];
     v.model.traverse(o => { if ((o.isMesh || o.isGroup) && ITEMS.some(([re]) => re.test(o.name)) && !/_(Arm|Leg|Body|Head)/.test(o.name)) parts.push(o); });
     const shown = new Set(me.look[me.avatar] || parts.filter(o => /Helmet|Hat|Cape/.test(o.name)).map(o => o.name));
@@ -505,45 +561,50 @@ const nav = document.querySelector("nav");
 tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { buzz(); fn(); } }, el("b", { textContent: icon }), name)));
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));
 
-const SANTA = `<svg class="santa" viewBox="0 0 64 64" aria-hidden="true">
-<circle cx="32" cy="35" r="15" fill="#ffd2b0"/>
-<path d="M15 36c0 17 8 25 17 25s17-8 17-25c-5 7-10 3-17 3s-12 4-17-3z" fill="#fff"/>
-<path d="M15 28C17 10 29 3 40 7c8 3 12 10 13 20l-6-6v7z" fill="#ef233c"/>
-<rect x="13" y="24" width="38" height="9" rx="4.5" fill="#fff"/><circle cx="53" cy="29" r="6" fill="#fff"/>
-<circle cx="26" cy="38" r="2.2" fill="#14213d"/><circle cx="38" cy="38" r="2.2" fill="#14213d"/>
-<circle cx="32" cy="43" r="4" fill="#f4978e"/><path d="M32 47q-6 5-12 0 6-5 12 0 6-5 12 0-6 5-12 0z" fill="#e8eefc"/></svg>`;
-/* ===== 3D QORBOBO (santa.glb). Yuklanmasa, oddiy ikonka qoladi ===== */
-const santaBox = el("div", { className: "santa3d" });
-santaBox.innerHTML = SANTA;
-const script = src => new Promise((ok, no) => document.head.append(el("script", { src, onload: ok, onerror: no })));
-async function loadSanta() {
+const script = src => new Promise((ok, no) => document.head.append(el("script", { src, onload: ok, onerror: () => no(new Error(src)) })));
+/* ===== 3D ARCHA (tree.glb). Yuklanmasa, oddiy 🎄 qoladi ===== */
+const treeBox = el("div", { className: "tree3d", textContent: "🎄" });
+let startTree = () => {};
+/* [model qismi, markazining yangi joyi x, y, z, kattalashtirish] */
+const PLACE = [
+  // archaga ilinadigan o‘yinchoqlar
+  ["SantaOrnament", -.42, 1.32, .80, 1.15], ["SnowmanOrnament", .34, 1.55, .66, 1.1], ["Bow", -.06, 2.30, .50, .8],
+  ["StockingCandyCane", .22, .98, .78, .9],
+  // pastga bir joyga to‘plangan narsalar
+  ["CandyCane", -.92, .40, .55, 1], ["Baubles", .62, .14, .86, 1.1], ["StarTopper", .98, .20, .68, 1],
+  ["LightString", -.40, .10, .98, .8], ["BeadGarland", .12, .08, 1.10, .8],
+];
+function arrange(model) {
+  model.updateMatrixWorld(true);
+  const found = {};
+  model.traverse(o => { const m = o.name.match(/^WBA_(?:Decoration|Prop)_([A-Za-z]+)$/); if (m) found[m[1]] = o; });
+  for (const [name, x, y, z, k] of PLACE) {
+    const part = found[name]; if (!part) continue;
+    const center = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+    const group = new THREE.Group(), inner = new THREE.Group();
+    group.position.set(x, y, z); group.scale.setScalar(k); inner.position.copy(center).negate();
+    model.add(group); group.add(inner); inner.attach(part);
+    // attach dunyo koordinatasini saqlaydi, shuning uchun qismni markazga nisbatan qayta joylaymiz
+    group.updateMatrixWorld(true);
+    const now = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+    inner.position.add(group.worldToLocal(new THREE.Vector3(x, y, z)).sub(group.worldToLocal(now)));
+  }
+}
+async function loadTree() {
   try {
-    if (!window.THREE) await script("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js");
-    await script("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js");
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1 : 1.5)); renderer.setSize(240, 240, false);
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .1, 50);
-    camera.position.set(0, .4, 9); camera.lookAt(0, 0, 0);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x7a5c99, .9));
-    const light = new THREE.DirectionalLight(0xffffff, .7); light.position.set(3, 5, 6); scene.add(light);
-    new THREE.GLTFLoader().load("santa.glb", gltf => {
-      const santa = gltf.scene; scene.add(santa); santaBox.replaceChildren(renderer.domElement);
-      const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-      let last = 0;
-      const frame = ms => {
-        requestAnimationFrame(frame);
-        if (!santaBox.isConnected || ms - last < 32) return;
-        last = ms;
-        const t = still ? 0 : ms / 1000;
-        santa.rotation.y = Math.sin(t * 1.2) * .6; santa.position.y = Math.abs(Math.sin(t * 2.4)) * .1;
-        renderer.render(scene, camera);
-      };
-      requestAnimationFrame(frame);
-    });
+    await three();
+    const gltf = await loadModel("/tree.glb?v=1");
+    const { renderer, scene, camera, canvas } = stageFor(260, 270, 28);
+    camera.position.set(0, 2.5, 7.6); camera.lookAt(0, 1.6, 0);
+    const tree = gltf.scene; arrange(tree); scene.add(tree);
+    const still = LITE || matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const render = ms => { tree.rotation.y = still ? 0 : Math.sin(ms / 1800) * .28; renderer.render(scene, camera); };
+    treeBox.replaceChildren(canvas);
+    render(0);
+    if (!still) { startTree = animate(canvas, render); startTree(); }
   } catch {}
 }
-addEventListener("load", loadSanta);
+addEventListener("load", () => setTimeout(loadTree, 100));
 
 function newYear() {
   const lights = el("div", { className: "lights" });
@@ -553,7 +614,7 @@ function newYear() {
     const x = (k + .5) / 9;
     lights.append(el("i", { style: `left:${x * 100}%;top:${2 + 80 * x * (1 - x) + 5}px` }));
   }
-  return el("div", { className: "ny" }, lights, santaBox, el("b", { textContent: "Happy New Year" }));
+  return el("div", { className: "ny" }, lights, treeBox, el("b", { textContent: "Happy New Year" }));
 }
 
 /* ===== VIKTORINA ===== */
@@ -596,7 +657,8 @@ async function playTrivia(cat) {
     let r;
     try { r = await api(`/api/trivia/${round.id}/finish`, { answers }); } catch (e) { fail(e); return trivia(); }
     const p = Math.round(r.score / r.total * 100);
-    show(el("div", { className: "grow" }, ring(p), title(`${r.score}/${r.total} to‘g‘ri javob`)),
+    show(el("div", { className: "grow" }, ring(p), title(`${r.score}/${r.total} to‘g‘ri javob`),
+        sub(r.coins ? `+${r.coins} 🪙` : r.score ? "Bugungi coin limiti to‘ldi, ertaga yana!" : "")),
       ...r.review.map(a => el("div", { className: "box " + (a.ok ? "ok" : "no") },
         el("b", { textContent: a.q }), el("p", { textContent: (a.ok ? "✅ " : "❌ To‘g‘risi: ") + a.correct }))),
       btn("🔁 Yana o‘ynash", () => playTrivia(cat)), btn("📚 Bo‘limlar", trivia, "alt"));
@@ -675,7 +737,9 @@ function home() {
     btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
     el("div", { className: "row" }, btn("🧠 Viktorina", trivia, "green"), btn("🎮 Xona", roomMenu, "yellow")),
     btn("📊 Do‘stlar natijalari", results, "alt"),
-    el("div", { style: "height:76px;flex:none" }));
+    el("p", { className: "credit", textContent: "Archa modeli: WillowBoxArt, CC BY 4.0 (Sketchfab)" }),
+    el("div", { style: "height:40px;flex:none" }));
+  startTree();
 }
 
 /* ===== TEST TUZISH ===== */
@@ -954,12 +1018,12 @@ else home();
   const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   let W, H, box, ball = null, held = false, px = 0, py = 0, vx = 0, vy = 0;
   function resize() {
-    const d = Math.min(devicePixelRatio, LITE ? 1 : 1.5);
+    const d = 1;
     W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
     box = menu.getBoundingClientRect();
   }
   addEventListener("resize", resize);
-  const flakes = Array.from({ length: still ? 0 : LITE ? 25 : 60 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
+  const flakes = Array.from({ length: still ? 0 : LITE ? 14 : 36 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
   const column = x => Math.floor((x - box.left - 28) / (box.width - 56) * N);
   const base = () => box.top + 5;
   function add(x, amount, spread) {
@@ -992,7 +1056,7 @@ else home();
   let last = 0, count = 0;
   function frame(ms = 0) {
     requestAnimationFrame(frame);
-    if (ms - last < 32) return;
+    if (ms - last < (slow || LITE ? 66 : 33)) return;
     last = ms;
     if (count++ % 15 === 0) box = menu.getBoundingClientRect();
     g.clearRect(0, 0, W, H);
@@ -1031,76 +1095,6 @@ else home();
   }
   resize(); frame();
 })();
-</script>
-<script>
-/* pastki qismdagi suzuvchi 3D shakllar (Three.js yuklanmasa ham ilova ishlayveradi) */
-function startScene() {
-  if (!window.THREE) return;
-  const canvas = document.getElementById("scene");
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch { return; }
-  renderer.setPixelRatio(1);
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 1, 100);
-  camera.position.z = 20;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8866cc, .85));
-  const sun = new THREE.DirectionalLight(0xffffff, .65); sun.position.set(4, 8, 10); scene.add(sun);
-
-  const heart = new THREE.Shape();
-  heart.moveTo(0, -1);
-  heart.bezierCurveTo(-1.7, .1, -1, 1.5, 0, .6);
-  heart.bezierCurveTo(1, 1.5, 1.7, .1, 0, -1);
-  const star = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? .45 : 1, a = i * Math.PI / 5 + Math.PI / 2;
-    star[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  const solid = shape => new THREE.ExtrudeGeometry(shape,
-    { depth: .35, bevelThickness: .18, bevelSize: .12, bevelSegments: 4 }).center();
-  const shapes = [solid(heart), solid(star), new THREE.TorusGeometry(.7, .32, 18, 40),
-    new THREE.SphereGeometry(.75, 28, 28), new THREE.IcosahedronGeometry(.9, 0)];
-  const gift = color => {
-    const box = new THREE.Group(), gold = new THREE.MeshPhongMaterial({ color: 0xffd451, shininess: 90 });
-    box.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshPhongMaterial({ color })),
-      new THREE.Mesh(new THREE.BoxGeometry(.26, 1.24, 1.24), gold), new THREE.Mesh(new THREE.BoxGeometry(1.24, 1.24, .26), gold));
-    return box;
-  };
-  const colors = [0xff4d7e, 0xffc43d, 0x06c9b0, 0x38bdf8, 0xa855f7];
-  const items = Array.from({ length: 10 }, (_, i) => {
-    const color = colors[(i * 2) % 5];
-    const m = i % 2 ? gift(color) : new THREE.Mesh(shapes[i % 5], new THREE.MeshPhongMaterial({ color, shininess: 90 }));
-    m.userData = { x: (i + .5) / 10 * 2 - 1, y: Math.random() * 10 - 5, speed: .4 + Math.random() * .7, phase: Math.random() * 7 };
-    m.scale.setScalar(.6 + Math.random() * .45);
-    scene.add(m); return m;
-  });
-
-  let half = 5;
-  function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-    half = Math.tan(20 * Math.PI / 180) * 20 * camera.aspect;
-  }
-  addEventListener("resize", resize); resize();
-
-  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let last = 0;
-  function frame(ms) {
-    if (!still) requestAnimationFrame(frame);
-    if (ms - last < 41 || slow) return; // 24 kadr/s; sekin qurilmada to‘xtaydi
-    last = ms;
-    const t = ms / 1000;
-    items.forEach(m => {
-      const u = m.userData;
-      m.position.set(u.x * half + Math.sin(t * u.speed + u.phase) * .5,
-        ((u.y + 7 + t * u.speed) % 14) - 7, Math.sin(u.phase) * 2);
-      m.rotation.set(Math.sin(t * u.speed + u.phase) * .6, t * u.speed + u.phase, Math.sin(t + u.phase) * .3);
-    });
-    renderer.render(scene, camera);
-  }
-  requestAnimationFrame(frame);
-}
-if (!LITE && !matchMedia("(prefers-reduced-motion:reduce)").matches) addEventListener("load", () => setTimeout(() =>
-  document.body.append(Object.assign(document.createElement("script"),
-    { src: "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", onload: startScene })), 300));
 </script>
 </body>
 </html>
