@@ -1,5 +1,5 @@
 """Test yechilganda egasiga chiroyli bildirishnoma: rasm-karta + ko'k tugmalar."""
-import asyncio, html, io, logging, os, random
+import asyncio, html, io, logging, os
 from urllib.parse import quote
 
 from aiogram.types import BufferedInputFile, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
@@ -15,10 +15,6 @@ def card(name: str, percent: int) -> bytes:
     for y in range(h):  # ko'k gradient
         t = y / h
         d.line([(0, y), (w, y)], fill=(int(14 + 16 * t), int(116 - 62 * t), int(214 - 70 * t)))
-    for _ in range(130):  # qor
-        x, y, r = random.randrange(w), random.randrange(h), random.choice([2, 3, 4])
-        d.ellipse([x - r, y - r, x + r, y + r], fill=(205, 232, 255))
-
     def text(y, value, size, color="white"):
         font = ImageFont.truetype(FONT, size)
         while d.textlength(value, font=font) > w - 100 and size > 24:

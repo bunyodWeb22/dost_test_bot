@@ -95,18 +95,7 @@ input:focus{border-color:var(--sky)}
 .dark .ring,.dark .bar i,.dark .line{background-color:#ffffff1f}
 .dark .bar i.done,.dark .line i{background:var(--teal)}.dark .bar i.now{background:var(--coral)}
 .dark .ring{background:conic-gradient(var(--coral) calc(var(--p)*1%),#ffffff1f 0)}
-#snow{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
-body.grab,body.grab *{cursor:pointer!important}
 .grow{justify-content:safe center}
-.ny{position:relative;width:100%;flex:none;border-radius:32px;padding:54px 12px 16px;background:linear-gradient(135deg,#c81e4a,#7b1fa2);color:#fff;text-align:center;box-shadow:0 10px 26px #7b1fa255}
-.ny b{display:block;font-size:30px;font-weight:900;text-shadow:0 0 14px #ffd451}
-.lights{position:absolute;left:18px;right:18px;top:12px;height:50px}
-.lights svg{position:absolute;left:0;top:0;width:100%;height:24px}
-.lights i{position:absolute;width:14px;height:21px;margin-left:-7px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:radial-gradient(circle at 35% 30%,#fff 0 8%,var(--c) 45%);color:var(--c);animation:blink 1.2s ease-in-out infinite alternate}
-.lights i::before{content:"";position:absolute;left:3px;top:-6px;width:8px;height:8px;border-radius:2px;background:#d4a93c}
-.lights i:nth-of-type(4n+1){--c:#ffd451}.lights i:nth-of-type(4n+2){--c:#4ade80;animation-delay:.3s}.lights i:nth-of-type(4n+3){--c:#38bdf8;animation-delay:.6s}.lights i:nth-of-type(4n){--c:#ff6b81;animation-delay:.9s}
-@keyframes blink{from{opacity:.4;box-shadow:none}to{opacity:1;box-shadow:0 0 12px 4px currentColor}}
-#scene{position:fixed;left:0;bottom:0;width:100%;height:300px;pointer-events:none;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
 /* ===== YANGI DIZAYN: tungi ko'k-binafsha, shisha kartalar, neon ===== */
 .dark body{background:radial-gradient(circle at 20% 0,#3b2a8c 0,transparent 55%),radial-gradient(circle at 90% 70%,#6d1f8f 0,transparent 50%),#0b1033}
 .dark{--card:#ffffff17}
@@ -117,11 +106,9 @@ body.grab,body.grab *{cursor:pointer!important}
 .dark .yellow{box-shadow:0 0 18px #ffc43d80,inset 0 1px 0 #ffffff59}
 .dark .alt{background:#ffffff1a;box-shadow:0 0 18px #7c8cff59,inset 0 1px 0 #ffffff40}
 .dark .btn:active{transform:perspective(300px) rotateX(14deg) scale(.97)}
-.dark .ny{background:none;box-shadow:none;padding-bottom:0}
 #app>*{animation:enter .3s ease-out backwards}
 @keyframes enter{from{opacity:0;transform:translateY(14px)}}
 .lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.lite .lights i,.lite nav .on,.lite nav .on b,.lite .hero{animation:none}
 .timer i{width:100%;background:var(--sun)!important}
 .who{display:flex;gap:12px;align-items:center}
 .who img{width:56px;height:56px;border-radius:50%}
@@ -133,7 +120,6 @@ body.grab,body.grab *{cursor:pointer!important}
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 nav,nav .on,nav .on b,.hero{animation:none!important}
 .lite .btn,.lite .box,.lite header span,.lite nav{box-shadow:none!important}
-.lite #scene{display:none}
 .lite #app>*{animation:none}
 /* tepadagi panel: sahifa ko‘tarilganda orqasi blur bo‘ladi, pastida nurli chiziq */
 #topbar{position:fixed;left:0;right:0;top:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .2s;
@@ -145,20 +131,13 @@ html #topbar{backdrop-filter:blur(14px) saturate(160%)!important;-webkit-backdro
 html.lite #topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0b1033f2}
 button{touch-action:manipulation}
 main{overscroll-behavior:contain}
-.tree3d{width:260px;height:270px;margin:0 auto;display:grid;place-items:center;font-size:110px}
-.tree3d canvas{width:260px;height:270px}
-@media (max-height:700px){.tree3d,.tree3d canvas{width:200px;height:208px}}
-.credit{font-size:10px;opacity:.55;text-align:center}
-@keyframes blink{from{opacity:.35}to{opacity:1}}
-.lights i{box-shadow:0 0 8px 2px currentColor}
 #back{position:fixed;left:12px;z-index:4;top:calc(12px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));width:36px;height:36px;border:1px solid #ffffff2e;border-radius:50%;background:var(--card);display:grid;place-items:center}
 #back[hidden]{display:none}
 #back svg{width:20px;height:20px}
-.count{display:block;font-weight:800;font-size:14px;margin-top:4px;color:#dbe4ff;font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
-<canvas id="snow" aria-hidden="true"></canvas>
 <button id="snd" aria-label="Ovozni yoqish yoki o‘chirish"></button>
 <div id="topbar" aria-hidden="true"></div>
 <button id="back" hidden aria-label="Orqaga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button>
@@ -576,155 +555,6 @@ tabs.forEach(([icon, name, fn]) => nav.append(el("button", { onclick: () => { bu
 const active = i => [...nav.children].forEach((b, k) => b.classList.toggle("on", k === i));
 
 const script = src => new Promise((ok, no) => document.head.append(el("script", { src, onload: ok, onerror: () => no(new Error(src)) })));
-/* ===== 3D ARCHA (tree.glb). Yuklanmasa, oddiy 🎄 qoladi ===== */
-const treeBox = el("div", { className: "tree3d", textContent: "🎄" });
-let startTree = () => {};
-/* [model qismi, markazining yangi joyi x, y, z, kattalashtirish] */
-const PLACE = [
-  // archaga ilinadigan o‘yinchoqlar
-  ["SantaOrnament", -.42, 1.32, .80, 1.15], ["SnowmanOrnament", .34, 1.55, .66, 1.1], ["Bow", -.06, 2.30, .50, .8],
-  ["StockingCandyCane", .22, .98, .78, .9],
-  // pastga bir joyga to‘plangan narsalar
-  ["CandyCane", -.92, .40, .55, 1], ["Baubles", .62, .14, .86, 1.1], ["StarTopper", .98, .20, .68, 1],
-  ["LightString", -.40, .10, .98, .8], ["BeadGarland", .12, .08, 1.10, .8],
-];
-function arrange(model) {
-  model.updateMatrixWorld(true);
-  const found = {};
-  model.traverse(o => { const m = o.name.match(/^WBA_(?:Decoration|Prop)_([A-Za-z]+)$/); if (m) found[m[1]] = o; });
-  // nusxa olish uchun asl qismlar (joyi ko‘chirilishidan oldin)
-  const spare = {};
-  for (const name in found) {
-    const copy = found[name].clone();
-    found[name].matrixWorld.decompose(copy.position, copy.quaternion, copy.scale);
-    spare[name] = copy;
-  }
-  for (const [name, x, y, z, k] of PLACE) if (found[name]) place(model, found[name], x, y, z, k);
-  return spare;
-}
-/* sotib olinadigan bezaklar: [modeldagi qism, x, y, z, kattalik] */
-const DECO = {
-  candy: ["StockingCandyCane", .46, 1.06, .80, .8, "🍬 Konfet hassa"],
-  baubles: ["Baubles", -.30, 1.74, .66, .8, "🔴 Sharlar"],
-  bow: ["Bow", .22, 2.04, .56, .9, "🎀 Bantik"],
-  stocking: ["StockingCandyCane", -.14, 2.52, .40, .8, "🧦 Paypoq"],
-  santa: ["SantaOrnament", .10, 1.45, .84, 1.3, "🎅 Qorbobo"],
-  snowman: ["SnowmanOrnament", .50, 1.78, .50, 1.2, "⛄ Qorbo‘ron"],
-  star: ["StarTopper", -.02, 1.12, .92, 1.1, "⭐ Yulduz"],
-};
-let owned = [], decorate = () => {};
-function place(model, part, x, y, z, k) {
-  const center = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
-  const group = new THREE.Group(), inner = new THREE.Group();
-  group.position.set(x, y, z); group.scale.setScalar(k); model.add(group); group.add(inner);
-  group.updateMatrixWorld(true); inner.attach(part);
-  inner.position.sub(center.sub(new THREE.Vector3(x, y, z)));
-  group.updateMatrixWorld(true);
-  const now = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
-  inner.position.add(group.worldToLocal(new THREE.Vector3(x, y, z)).sub(group.worldToLocal(now)));
-  return group;
-}
-async function loadTree() {
-  try {
-    await three();
-    const gltf = await loadModel("/tree.glb?v=1");
-    const { renderer, scene, camera, canvas } = stageFor(260, 270, 28);
-    camera.position.set(0, 2.5, 7.6); camera.lookAt(0, 1.6, 0);
-    const tree = gltf.scene, spare = arrange(tree); scene.add(tree);
-    const hung = {};
-    const still = LITE || matchMedia("(prefers-reduced-motion:reduce)").matches;
-    const render = ms => { tree.rotation.y = still ? 0 : Math.sin(ms / 1800) * .28; renderer.render(scene, camera); };
-    decorate = () => {
-      for (const id of owned) {
-        const [name, x, y, z, k] = DECO[id] || [];
-        if (hung[id] || !spare[name]) continue;
-        const part = spare[name].clone();
-        const holder = new THREE.Group(); holder.add(part); holder.updateMatrixWorld(true);
-        hung[id] = place(holder, part, x, y, z, k); tree.add(holder);
-      }
-      render(performance.now());
-    };
-    treeBox.replaceChildren(canvas);
-    render(0);
-    decorate();
-    if (!still) { startTree = animate(canvas, render); startTree(); }
-  } catch {}
-}
-addEventListener("load", () => setTimeout(loadTree, 100));
-
-let countdown;
-function tickCountdown() {
-  if (!countdown) return;
-  const now = new Date(), left = new Date(now.getFullYear() + 1, 0, 1) - now;
-  if (now.getMonth() === 0) return countdown.textContent = "🎉 Yangi yil muborak!";
-  const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60;
-  countdown.textContent = `⏳ Yangi yilgacha ${d ? d + " kun " : ""}${h} soat ${m} daqiqa qoldi`;
-}
-setInterval(() => { if (countdown?.isConnected && !document.hidden) tickCountdown(); }, 10000);
-
-function newYear() {
-  const lights = el("div", { className: "lights" });
-  // sim yoyi va unga osilgan 9 ta chiroqcha
-  lights.innerHTML = `<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 42 100 2" fill="none" stroke="#14532d" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
-  for (let k = 0; k < 9; k++) {
-    const x = (k + .5) / 9;
-    lights.append(el("i", { style: `left:${x * 100}%;top:${2 + 80 * x * (1 - x) + 5}px` }));
-  }
-  countdown = el("span", { className: "count" }); tickCountdown();
-  return el("div", { className: "ny" }, lights, treeBox, el("b", { textContent: "Happy New Year" }), countdown);
-}
-
-/* ===== YANGI YIL: TABRIK VA ARCHA BEZASH ===== */
-const WISHES = ["Yangi yilingiz baxtli kelsin!", "Orzularingiz ushalsin!", "Sog‘lik va omad tilayman!",
-  "Do‘stligimiz abadiy bo‘lsin!", "Uyingizga fayz va baraka tilayman!"];
-function greeting() {
-  active(0);
-  let wish = 0, busy = false;
-  const to = el("input", { type: "text", maxLength: 30, placeholder: "Do‘stingizning ismi" });
-  const list = el("div", { style: "display:grid;gap:10px" });
-  const draw = () => list.replaceChildren(...WISHES.map((w, i) => btn(w, () => { wish = i; chirp(); draw(); }, i === wish ? "green" : "alt")));
-  draw();
-  const send = async () => {
-    if (!to.value.trim()) return tg.showAlert("Do‘stingizning ismini yozing");
-    if (busy) return;
-    busy = true; go.disabled = true; go.textContent = "⏳ Tayyorlanmoqda…";
-    const at = screenNo;
-    try {
-      const { image } = await api("/api/greeting", { to: to.value.trim(), wish });
-      if (at !== screenNo) return;
-      show(title("🎉 Otkritka tayyor!"), sub("U bot chatiga yuborildi. Do‘stingizga o‘sha yerdan uzating (Forward)"),
-        el("img", { src: image, alt: "Yangi yil otkritkasi", style: "width:100%;border-radius:20px" }),
-        btn("✈️ Bot chatiga o‘tish", () => tg.close(), "green"), btn("🎁 Yana tabrik", greeting, "alt"));
-      confetti();
-    } catch (e) { fail(e); busy = false; go.disabled = false; go.textContent = "🎁 Otkritka yaratish"; }
-  };
-  const go = btn("🎁 Otkritka yaratish", send);
-  show(title("🎁 Yangi yil tabrigi"), sub("Ismini yozing va tilak tanlang"), to, list, go);
-}
-async function decorPage() {
-  active(0);
-  const at = screenNo;
-  let data;
-  try { data = await api("/api/decor"); } catch (e) { return fail(e); }
-  if (at !== screenNo) return;
-  const draw = () => {
-    owned = data.owned; decorate();
-    show(title("🎄 Archani bezash"), sub(`🪙 ${data.coins} coin · coin viktorina va xonadan yig‘iladi`), treeBox,
-      el("div", { className: "topics" }, ...Object.entries(data.prices).map(([id, price]) => {
-        const has = owned.includes(id);
-        const b = btn(`${DECO[id][5]} ${has ? "✓" : "· " + price + " 🪙"}`, async () => {
-          b.disabled = true;
-          try { data = await api("/api/decor/" + id, {}); } catch (e) { b.disabled = false; return fail(e); }
-          if (b.isConnected) { confetti(); draw(); }
-        }, has ? "green" : "alt");
-        b.disabled = has;
-        return b;
-      })));
-    startTree();
-  };
-  draw();
-}
-
 /* ===== VIKTORINA ===== */
 const CATS = [["umumiy","🧠","Umumiy bilim"],["tarix","🏛️","Tarix"],["geografiya","🌍","Geografiya"],
   ["sport","⚽","Sport"],["ingliz","🔤","Ingliz tili"],["mantiq","🧩","Mantiqiy"]];
@@ -847,16 +677,13 @@ function room(first) {
 
 function home() {
   active(0);
-  show(el("div", { className: "grow" }, newYear(), title("Do‘stingiz sizni qanchalik biladi?"),
+  show(el("div", { className: "grow" }, hero("🤝"), title("Do‘stingiz sizni qanchalik biladi?"),
       sub("Savollarni tanlang, javobingizni belgilang va do‘stlarga yuboring")),
     btn(draft.length ? "✏️ Testimni davom ettirish" : "✨ Test tuzish", create),
     el("div", { className: "row" }, btn("🧠 Viktorina", trivia, "green"), btn("🎮 Xona", roomMenu, "yellow")),
-    el("div", { className: "row" }, btn("🎁 Tabrik", greeting, "green"), btn("🎄 Archa bezash", decorPage, "yellow")),
     btn("📊 Do‘stlar natijalari", results, "alt"),
-    el("p", { className: "credit", textContent: "Archa modeli: WillowBoxArt, CC BY 4.0 (Sketchfab)" }),
     el("div", { style: "height:40px;flex:none" }));
   setBack(null);
-  startTree();
 }
 
 /* ===== TEST TUZISH ===== */
@@ -982,13 +809,13 @@ async function publish() {
 /* story rasmi oldindan yuklanadi, tugma bosilganda kutilmaydi */
 let storyFile;
 function loadStory() {
-  if (!storyFile) fetch("/story.png?v=3").then(r => r.blob())
+  if (!storyFile) fetch("/story.png?v=4").then(r => r.blob())
     .then(b => storyFile = new File([b], "story.png", { type: "image/png" })).catch(() => {});
 }
 
 function instagramStory(link) {
   navigator.clipboard?.writeText(link).catch(() => {});
-  const image = location.origin + "/story.png?v=3";
+  const image = location.origin + "/story.png?v=4";
   const manual = () => tg.showAlert("Havola nusxalandi. Rasmni saqlang, Instagram’da story’ga qo‘ying va “Havola” stikeriga joylang.", () => {
     if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: image, file_name: "story.png" }, ok => { if (ok) tg.openLink("https://www.instagram.com/"); });
     else tg.openLink(image);
@@ -1000,7 +827,7 @@ function instagramStory(link) {
 
 function shareButtons(link) {
   loadStory();
-  const image = location.origin + "/story.png?v=3";
+  const image = location.origin + "/story.png?v=4";
   const text = "Meni qanchalik yaxshi bilasan? 🤔";
   return [
     btn("📤 Do‘stlarga ulashish", () => tg.openTelegramLink(
@@ -1129,97 +956,10 @@ async function results() {
 
 const id = new URLSearchParams(location.search).get("quiz");
 const code = new URLSearchParams(location.search).get("room");
-api("/api/decor").then(d => { owned = d.owned; decorate(); }).catch(() => {});
 if (code) { active(0); home(); join(code); }
 else if (id) { active(0); solve(id); }
 else if (new URLSearchParams(location.search).get("tab") === "results") results();
 else home();
-</script>
-<script>
-/* ===== QOR: yog‘adi, pastki menyu ustida yig‘iladi, ushlab o‘ynasa bo‘ladi ===== */
-(() => {
-  const cv = document.getElementById("snow"), g = cv.getContext("2d"), menu = document.querySelector("nav");
-  const N = 48, MAX = 14, heap = new Array(N).fill(7);
-  const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let W, H, box, ball = null, held = false, px = 0, py = 0, vx = 0, vy = 0;
-  function resize() {
-    const d = 1;
-    W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
-    box = menu.getBoundingClientRect();
-  }
-  addEventListener("resize", resize);
-  const flakes = Array.from({ length: still ? 0 : LITE ? 14 : 36 }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 2.5, v: .5 + Math.random() }));
-  const column = x => Math.floor((x - box.left - 28) / (box.width - 56) * N);
-  const base = () => box.top + 5;
-  function add(x, amount, spread) {
-    const c = column(x);
-    for (let i = -spread; i <= spread; i++) {
-      const k = c + i;
-      if (k >= 0 && k < N) heap[k] = Math.max(0, Math.min(MAX, heap[k] + amount * (1 - Math.abs(i) / (spread + 1))));
-    }
-  }
-  const onSnow = (x, y) => { const c = column(x); return c >= 0 && c < N && heap[c] > 2 && y <= base() + 4 && y >= base() - heap[c] - 8; };
-  function scoop() { const c = column(px); if (c >= 0 && c < N && heap[c] > 1 && ball.r < 26) { add(px, -3, 2); ball.r += .8; } }
-
-  addEventListener("pointerdown", e => {
-    if (!onSnow(e.clientX, e.clientY)) return;
-    e.preventDefault(); e.stopPropagation();
-    held = true; px = e.clientX; py = e.clientY; vx = 0; vy = -6;
-    ball = { x: px, y: py, r: 11 }; add(px, -4, 3); buzz();
-  }, true);
-  addEventListener("pointermove", e => {
-    document.body.classList.toggle("grab", held || onSnow(e.clientX, e.clientY));
-    if (!held) return;
-    vx = e.clientX - px; vy = e.clientY - py; px = e.clientX; py = e.clientY;
-    if (onSnow(px, py)) scoop();
-  });
-  const drop = () => held = false;
-  addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
-  addEventListener("touchmove", e => { if (held) e.preventDefault(); }, { passive: false });
-  addEventListener("touchstart", e => { if (onSnow(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault(); }, { passive: false });
-
-  let last = 0, count = 0;
-  function frame(ms = 0) {
-    requestAnimationFrame(frame);
-    if (ms - last < (slow || LITE ? 66 : 33)) return;
-    last = ms;
-    if (count++ % 15 === 0) box = menu.getBoundingClientRect();
-    g.clearRect(0, 0, W, H);
-    const dark = document.documentElement.classList.contains("dark");
-    g.fillStyle = dark ? "#fff" : "#f8fbff"; g.shadowBlur = 0;
-    for (const f of flakes) {
-      f.y += f.v * 2; f.x += Math.sin(f.y / 30 + f.r) * .4;
-      const c = column(f.x);
-      if (c >= 0 && c < N && f.y >= base() - heap[c]) { add(f.x, f.r * .35, 2); f.y = -5; }
-      if (f.y > H) f.y = -5;
-      g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
-    }
-    // qor uyumi
-    const step = (box.width - 56) / N, left = box.left + 28;
-    g.beginPath(); g.moveTo(left, base());
-    for (let i = 0; i < N; i++) {
-      const soft = ((heap[i - 1] ?? 0) + heap[i] * 2 + (heap[i + 1] ?? 0)) / 4;
-      const edge = Math.min(1, Math.sin(Math.min(i + .5, N - i - .5, 8) / 8 * Math.PI / 2));
-      g.lineTo(left + (i + .5) * step, base() - soft * edge);
-    }
-    g.lineTo(left + N * step, base()); g.quadraticCurveTo(box.left + box.width / 2, base() + 6, left, base()); g.fill();
-    // qor to‘pi
-    if (ball) {
-      if (held) { ball.x = px; ball.y = py - ball.r; }
-      else {
-        vy += 1.5; ball.x += vx; ball.y += vy;
-        if (ball.x < ball.r || ball.x > W - ball.r) { vx *= -.7; ball.x = Math.max(ball.r, Math.min(W - ball.r, ball.x)); }
-        if (ball.y - ball.r > H) ball = null;
-      }
-    }
-    if (ball) {
-      const shade = g.createRadialGradient(ball.x - ball.r / 3, ball.y - ball.r / 3, 2, ball.x, ball.y, ball.r);
-      shade.addColorStop(0, "#fff"); shade.addColorStop(1, "#cfe0f7");
-      g.fillStyle = shade; g.beginPath(); g.arc(ball.x, ball.y, ball.r, 0, 7); g.fill();
-    }
-  }
-  resize(); frame();
-})();
 </script>
 </body>
 </html>

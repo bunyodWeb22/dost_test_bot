@@ -75,7 +75,7 @@ def current_user(x_init_data: str = Header("")):
 
 app.include_router(make_router(current_user))  # viktorina
 app.include_router(game_router(current_user))  # profil va reyting
-app.include_router(extra_router(current_user, bot))  # tabrik va archa bezaklari
+app.include_router(extra_router(current_user, bot))  # taklif va testlarim
 
 
 async def bot_name():
@@ -86,7 +86,7 @@ app.include_router(room_router(current_user, bot_name))  # xonalar
 
 
 # katta fayllar ishga tushishda bir marta siqiladi (har so‘rovda emas)
-ASSETS = {"tree.glb": "model/gltf-binary", "vendor/three.min.js": "text/javascript",
+ASSETS = {"vendor/three.min.js": "text/javascript",
           "vendor/GLTFLoader.js": "text/javascript",
           **{f"avatars/{n}.glb": "model/gltf-binary" for n in [*AVATARS, *SECRET]}}
 PACKED = {}
@@ -116,11 +116,6 @@ def vendor(name: str, request: Request):
     if f"vendor/{name}.js" not in ASSETS:
         raise HTTPException(404)
     return asset(f"vendor/{name}.js", request)
-
-
-@app.get("/tree.glb")
-def tree(request: Request):
-    return asset("tree.glb", request)
 
 
 class Question(BaseModel):
